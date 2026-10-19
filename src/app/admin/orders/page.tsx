@@ -20,7 +20,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 export default async function OrdersPage() {
   const session = await getSession();
   if (!session) redirect("/admin/login");
-  const orders = listOrders();
+  const orders = await listOrders();
 
   return (
     <main id="content" className="page">

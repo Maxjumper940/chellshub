@@ -1,0 +1,111 @@
+import { formatNaira, koboToInput } from "@/lib/money";
+import type { Product, ProductInput } from "@/lib/products";
+import { supabaseAdmin } from "@/lib/supabase/client";
+import { supabasePhotoUrl } from "@/lib/supabase/env";
+import { deletePhoto } from "@/lib/supabase/photos";
+import { seedSupabase } from "@/lib/supabase/seed";
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function asInt(value: unknown): number {
+  if (typeof value === "number" && Number.isSafeInteger(value)) return value;
+  if (typeof value === "string" && /^-?\d+$/.test(value)) {
+    const parsed = Number(value);
+    if (Number.isSafeInteger(parsed)) return parsed;
+  }
+  throw new Error("A product price could not be read.");
+}
+
+function mapProduct(row: Record<string, unknown>): Product {
+  const imageFile = text(row.image_file);
+  return {
+    id: text(row.id),
+    name: text(row.name),
+    priceKobo: asInt(row.price_kobo),
+    priceLabel: formatNaira(asInt(row.price_kobo)),
+    priceInput: koboToInput(asInt(row.price_kobo)),
+    imageFile,
+    imageUrl: supabasePhotoUrl(imageFile),
+    isSample: row.is_sample === true || row.is_sample === 1,
+    createdAt: text(row.created_at),
+    updatedAt: text(row.updated_at),
+  };
+}
+
+export async function listProducts(): Promise<Product[]> {
+  await seedSupabase();
+  const { data, error } = await supabaseAdmin()
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .order("name", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => mapProduct(row as Record<string, unknown>));
+}
+
+export async function getProduct(id: string): Promise<Product | null> {
+  const { data, error } = await supabaseAdmin().from("products").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? mapProduct(data as Record<string, unknown>) : null;
+}
+
+async function imageStillUsed(fileName: string, exceptId = ""): Promise<boolean> {
+  let query = supabaseAdmin().from("products").select("id").eq("image_file", fileName).limit(1);
+  if (exceptId) query = query.neq("id", exceptId);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return Boolean(data && data.length > 0);
+}
+
+export async function createProduct(input: ProductInput): Promise<Product> {
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const { error } = await supabaseAdmin().from("products").insert({
+    id,
+    name: input.name,
+    price_kobo: input.priceKobo,
+    image_file: input.imageFile,
+    is_sample: false,
+    created_at: now,
+    updated_at: now,
+  });
+  if (error) throw new Error(error.message);
+  const product = await getProduct(id);
+  if (!product) throw new Error("Product was not saved.");
+  return product;
+}
+
+export async function updateProduct(
+  id: string,
+  input: { name: string; priceKobo: number; imageFile?: string },
+): Promise<Product | null> {
+  const existing = await getProduct(id);
+  if (!existing) return null;
+  const imageFile = input.imageFile ?? existing.imageFile;
+  const { error } = await supabaseAdmin()
+    .from("products")
+    .update({
+      name: input.name,
+      price_kobo: input.priceKobo,
+      image_file: imageFile,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  if (input.imageFile && input.imageFile !== existing.imageFile && !(await imageStillUsed(existing.imageFile, id))) {
+    await deletePhoto(existing.imageFile);
+  }
+  return getProduct(id);
+}
+
+export async function removeProduct(id: string): Promise<boolean> {
+  const existing = await getProduct(id);
+  if (!existing) return false;
+  const { error, count } = await supabaseAdmin().from("products").delete({ count: "exact" }).eq("id", id);
+  if (error) throw new Error(error.message);
+  if (!count) return false;
+  if (!(await imageStillUsed(existing.imageFile))) await deletePhoto(existing.imageFile);
+  return true;
+}

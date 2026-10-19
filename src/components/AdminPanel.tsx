@@ -117,7 +117,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
 
   const showSamples = products.some((product) => product.isSample);
   const notice = hideNotice ? null : state;
-  const currentPhoto = preview ?? (editing ? `/media/${editing.imageFile}` : null);
+  const currentPhoto = preview ?? (editing ? editing.imageUrl : null);
 
   return (
     <div className="admin">
@@ -241,7 +241,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
           <ul className="shelf-list">
             {products.map((product) => (
               <li key={product.id} className="shelf-item">
-                <img className="thumb" src={`/media/${product.imageFile}`} alt="" />
+                <img className="thumb" src={product.imageUrl} alt="" />
                 <div className="shelf-copy">
                   <p className="product-name">{product.name}</p>
                   <p className="product-price">{product.priceLabel}</p>

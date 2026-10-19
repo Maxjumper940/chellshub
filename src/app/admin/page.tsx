@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const session = await getSession();
   if (!session) redirect("/admin/login");
-  const products = listProducts();
+  const products = await listProducts();
 
   return (
     <main id="content" className="page">

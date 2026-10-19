@@ -19,7 +19,7 @@ export async function placeOrder(_prev: PlaceOrderResult | null, formData: FormD
   const lines = parseCartLines(String(formData.get("cart") ?? ""));
   if (!lines) return { ok: false, message: "Your cart is empty. Add something from the shop first." };
 
-  const saved = createOrder({ customerName: name, phone, notes, lines });
+  const saved = await createOrder({ customerName: name, phone, notes, lines });
   if (!saved.ok) return saved;
 
   revalidatePath("/admin/orders");

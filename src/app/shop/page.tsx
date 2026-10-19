@@ -15,8 +15,8 @@ function countLabel(count: number): string {
   return `${count} products`;
 }
 
-export default function ShopPage() {
-  const products = listProducts();
+export default async function ShopPage() {
+  const products = await listProducts();
 
   return (
     <main id="content" className="page">

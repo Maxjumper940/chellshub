@@ -16,10 +16,10 @@ after(() => {
 });
 
 describe("orders", { concurrency: 1 }, () => {
-  test("stores the shop price at checkout and lets the owner update status", () => {
-    const product = listProducts()[0];
+  test("stores the shop price at checkout and lets the owner update status", async () => {
+    const product = (await listProducts())[0];
     assert.ok(product);
-    const saved = createOrder({
+    const saved = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
       notes: "Blue gate",
@@ -29,11 +29,12 @@ describe("orders", { concurrency: 1 }, () => {
     if (!saved.ok) return;
 
     assert.equal(saved.totalKobo, product.priceKobo * 2);
-    assert.equal(orderCodeExists(saved.code), true);
+    assert.equal(await orderCodeExists(saved.code), true);
     assert.match(saved.code, /^CH-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
 
-    updateProduct(product.id, { name: product.name, priceKobo: product.priceKobo + 500 });
-    const order = listOrders()[0];
+    await updateProduct(product.id, { name: product.name, priceKobo: product.priceKobo + 500 });
+    const order = (await listOrders())[0];
+    assert.ok(order);
     assert.equal(order?.code, saved.code);
     assert.equal(order?.status, "pending");
     assert.equal(order?.phone, "08031234567");
@@ -41,14 +42,14 @@ describe("orders", { concurrency: 1 }, () => {
     assert.equal(order?.items[0]?.quantity, 2);
     assert.equal(order?.totalKobo, product.priceKobo * 2);
 
-    assert.equal(setOrderStatus(order.id, "confirmed"), true);
-    assert.equal(listOrders()[0]?.status, "confirmed");
-    assert.equal(setOrderStatus(order.id, "done"), true);
-    assert.equal(listOrders()[0]?.status, "done");
+    assert.equal(await setOrderStatus(order.id, "confirmed"), true);
+    assert.equal((await listOrders())[0]?.status, "confirmed");
+    assert.equal(await setOrderStatus(order.id, "done"), true);
+    assert.equal((await listOrders())[0]?.status, "done");
   });
 
-  test("refuses a product that is not in the shop and ignores a bad cart", () => {
-    const missing = createOrder({
+  test("refuses a product that is not in the shop and ignores a bad cart", async () => {
+    const missing = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
       notes: "",

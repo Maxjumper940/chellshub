@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   description: "Review your ChellsHub cart and send the shop your name and phone.",
 };
 
-export default function CartPage() {
-  const products = listProducts().map((product) => ({
+export default async function CartPage() {
+  const products = (await listProducts()).map((product) => ({
     id: product.id,
     name: product.name,
     priceKobo: product.priceKobo,
     priceLabel: product.priceLabel,
-    imageFile: product.imageFile,
+    imageUrl: product.imageUrl,
   }));
 
   return (
