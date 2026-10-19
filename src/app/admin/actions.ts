@@ -10,7 +10,34 @@ import { nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
 import { createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
+import { storageMode } from "@/lib/supabase/env";
 import { isUuid, parseProductName } from "@/lib/validate";
+
+async function attemptsLimited(keys: string[]): Promise<boolean> {
+  if (storageMode() === "supabase") {
+    const limit = await import("@/lib/supabase/rate-limit");
+    return (await limit.supabaseIsRateLimited([keys[0], keys[1]], 10)) || (await limit.supabaseIsRateLimited([keys[2]], 40));
+  }
+  return isRateLimited([keys[0], keys[1]], 10) || isRateLimited([keys[2]], 40);
+}
+
+async function noteFailure(keys: string[]): Promise<void> {
+  if (storageMode() === "supabase") {
+    const limit = await import("@/lib/supabase/rate-limit");
+    await limit.supabaseRecordFailure(keys);
+    return;
+  }
+  recordFailure(keys);
+}
+
+async function noteSuccess(keys: string[]): Promise<void> {
+  if (storageMode() === "supabase") {
+    const limit = await import("@/lib/supabase/rate-limit");
+    await limit.supabaseClearFailures(keys);
+    return;
+  }
+  clearFailures(keys);
+}
 
 async function attemptKeys(username: string): Promise<string[]> {
   const headerList = await headers();
@@ -32,18 +59,18 @@ export async function login(_prev: ActionResult | null, formData: FormData): Pro
   const username = String(formData.get("username") ?? "");
   const password = String(formData.get("password") ?? "");
   const keys = await attemptKeys(username);
-  const limited = isRateLimited([keys[0], keys[1]], 10) || isRateLimited([keys[2]], 40);
+  const limited = await attemptsLimited(keys);
   if (limited) {
     return { ok: false, message: "Too many tries. Please wait 15 minutes, then try again." };
   }
 
   const ok = await verifyPassword(username, password);
   if (!ok) {
-    recordFailure(keys);
+    await noteFailure(keys);
     return { ok: false, message: "That username or password is not right." };
   }
 
-  clearFailures(keys);
+  await noteSuccess(keys);
   await createSession(username.trim());
   redirect("/admin");
 }
@@ -71,7 +98,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
 
   try {
     if (id) {
-      if (!isUuid(id) || !getProduct(id)) {
+      if (!isUuid(id) || !(await getProduct(id))) {
         return { ok: false, message: "That product is no longer on the shelf." };
       }
       let imageFile: string | undefined;
@@ -80,9 +107,9 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
         if ("error" in saved) return { ok: false, message: saved.error };
         imageFile = saved.file;
       }
-      const updated = updateProduct(id, { name, priceKobo, imageFile });
+      const updated = await updateProduct(id, { name, priceKobo, imageFile });
       if (!updated) {
-        if (imageFile) deleteStoredImage(imageFile);
+        if (imageFile) await deleteStoredImage(imageFile);
         return { ok: false, message: "That product is no longer on the shelf." };
       }
       refreshShop();
@@ -95,7 +122,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     const saved = await storePhoto(photo);
     if ("error" in saved) return { ok: false, message: saved.error };
     try {
-      createProduct({ name, priceKobo, imageFile: saved.file });
+      await createProduct({ name, priceKobo, imageFile: saved.file });
     } catch (error) {
       deleteStoredImage(saved.file);
       throw error;
@@ -114,7 +141,7 @@ export async function deleteProduct(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return { ok: false, message: "That product could not be found." };
 
   try {
-    const removed = removeProduct(id);
+    const removed = await removeProduct(id);
     if (!removed) return { ok: false, message: "That product was already removed." };
     refreshShop();
     return { ok: true, message: "Deleted. It has been removed from the shop." };

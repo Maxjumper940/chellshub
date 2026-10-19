@@ -7,8 +7,16 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "6mb",
+      // Vercel Hobby rejects request bodies over 4.5 MB. Photos are resized on the phone first.
+      bodySizeLimit: "4mb",
     },
+  },
+  outputFileTracingIncludes: {
+    "/": ["./seed/**/*"],
+    "/shop": ["./seed/**/*"],
+    "/cart": ["./seed/**/*"],
+    "/admin": ["./seed/**/*"],
+    "/admin/orders": ["./seed/**/*"],
   },
   async headers() {
     return [

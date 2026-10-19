@@ -1,11 +1,19 @@
 import fs from "node:fs";
-import { contentTypeFor, imagePath } from "@/lib/images";
+import { contentTypeFor } from "@/lib/images";
+import { storageMode } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(_request: Request, context: { params: Promise<{ file: string }> }) {
+  try {
+    if (storageMode() !== "sqlite") return new Response("Not found", { status: 404 });
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+
   const { file } = await context.params;
+  const { imagePath } = await import("@/lib/sqlite/files");
   const full = imagePath(file);
   const type = contentTypeFor(file);
   if (!full || !type || !fs.existsSync(full)) {

@@ -3,8 +3,8 @@ import { listProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const products = listProducts().slice(0, 4);
+export default async function HomePage() {
+  const products = (await listProducts()).slice(0, 4);
 
   return (
     <main id="content" className="page">

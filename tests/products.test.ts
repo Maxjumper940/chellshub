@@ -25,7 +25,7 @@ async function sampleJpeg(): Promise<string> {
 
 describe("products", { concurrency: 1 }, () => {
   test("seeds sample products once, then keeps owner changes", async () => {
-    const seeded = listProducts();
+    const seeded = await listProducts();
     assert.equal(seeded.length, 4);
     assert.ok(seeded.every((product) => product.isSample));
     assert.deepEqual(
@@ -36,28 +36,28 @@ describe("products", { concurrency: 1 }, () => {
     assert.equal(fs.existsSync(path.join(temp, "uploads", "ankara-tote.svg")), true);
 
     resetDbForTests();
-    assert.equal(listProducts().length, 4);
+    assert.equal((await listProducts()).length, 4);
 
     const imageFile = await sampleJpeg();
-    const created = createProduct({ name: "Palm oil, 1 litre", priceKobo: 450000, imageFile });
+    const created = await createProduct({ name: "Palm oil, 1 litre", priceKobo: 450000, imageFile });
     assert.equal(created.isSample, false);
     assert.equal(created.priceLabel, "₦4,500");
-    assert.equal(listProducts()[0]?.name, "Palm oil, 1 litre");
+    assert.equal((await listProducts())[0]?.name, "Palm oil, 1 litre");
 
-    const updated = updateProduct(created.id, { name: "Palm oil, 2 litres", priceKobo: 800000 });
+    const updated = await updateProduct(created.id, { name: "Palm oil, 2 litres", priceKobo: 800000 });
     assert.equal(updated?.name, "Palm oil, 2 litres");
     assert.equal(updated?.priceLabel, "₦8,000");
     assert.equal(updated?.isSample, false);
     assert.equal(fs.existsSync(path.join(temp, "uploads", imageFile)), true);
 
-    assert.equal(removeProduct(created.id), true);
+    assert.equal(await removeProduct(created.id), true);
     assert.equal(fs.existsSync(path.join(temp, "uploads", imageFile)), false);
-    assert.equal(listProducts().some((product) => product.id === created.id), false);
+    assert.equal((await listProducts()).some((product) => product.id === created.id), false);
 
-    for (const product of listProducts()) removeProduct(product.id);
-    assert.equal(listProducts().length, 0);
+    for (const product of await listProducts()) await removeProduct(product.id);
+    assert.equal((await listProducts()).length, 0);
 
     resetDbForTests();
-    assert.equal(listProducts().length, 0);
+    assert.equal((await listProducts()).length, 0);
   });
 });

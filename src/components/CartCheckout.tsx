@@ -11,7 +11,7 @@ export type CartProduct = {
   name: string;
   priceKobo: number;
   priceLabel: string;
-  imageFile: string;
+  imageUrl: string;
 };
 
 export function CartCheckout({ products }: { products: CartProduct[] }) {
@@ -60,7 +60,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
         {rows.map(({ line, product }) => (
           <li key={line.productId} className="cart-item">
             {product ? (
-              <img className="cart-photo" src={`/media/${product.imageFile}`} alt="" />
+              <img className="cart-photo" src={product.imageUrl} alt="" />
             ) : (
               <span className="cart-photo cart-photo-missing" />
             )}

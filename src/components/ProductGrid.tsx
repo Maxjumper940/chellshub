@@ -7,7 +7,7 @@ export type ShopProduct = {
   id: string;
   name: string;
   priceLabel: string;
-  imageFile: string;
+  imageUrl: string;
 };
 
 export function ProductGrid({ products }: { products: ShopProduct[] }) {
@@ -38,7 +38,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
                 aria-label={`View ${product.name}`}
               >
                 <span className="product-photo">
-                  <img src={`/media/${product.imageFile}`} alt="" />
+                  <img src={product.imageUrl} alt="" />
                 </span>
               </button>
               <div className="product-body">
@@ -63,7 +63,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
       >
         {active ? (
           <>
-            <img src={`/media/${active.imageFile}`} alt={active.name} />
+            <img src={active.imageUrl} alt={active.name} />
             <div className="lightbox-caption">
               <p className="product-name">{active.name}</p>
               <p className="product-price">{active.priceLabel}</p>

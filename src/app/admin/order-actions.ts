@@ -13,7 +13,7 @@ export async function updateOrderStatus(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
   if (isUuid(id) && isOrderStatus(status)) {
-    setOrderStatus(id, status);
+    await setOrderStatus(id, status);
     revalidatePath("/admin/orders");
   }
 }

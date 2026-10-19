@@ -76,9 +76,12 @@ Open http://localhost:3000
 | `GOOGLE_CLIENT_ID` | For Google login | OAuth client ID from Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | For Google login | OAuth client secret from Google Cloud |
 | `ADMIN_GOOGLE_EMAILS` | For Google login | Owner Gmail addresses, separated by commas. Anyone else is turned away |
-| `GOOGLE_REDIRECT_URI` | No | Public callback URL, only if the host does not pass the real site address |
-| `DATA_DIR` | No | Folder for the database and photos. Defaults to `./data` |
-| `COOKIE_SECURE` | No | Set to `true` on a public HTTPS site. Leave unset for `npm run dev` |
+| `GOOGLE_REDIRECT_URI` | On Vercel | Production callback, for example `https://chellshub.vercel.app/api/auth/google/callback` |
+| `SUPABASE_URL` | On Vercel | Project URL from Supabase. Looks like `https://xxxx.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | On Vercel | Service role key. The server uses it. Never put it in the browser |
+| `SUPABASE_DB_URL` | For setup only | Postgres connection string. Used by `npm run db:setup`, not by the website |
+| `DATA_DIR` | Local only | SQLite folder when Supabase is not set. Defaults to `./data`. Ignored on Vercel |
+| `COOKIE_SECURE` | No | Set to `true` on a public HTTPS site. Leave unset for `npm run dev`. Vercel production already uses secure cookies |
 
 Changing `ADMIN_PASSWORD_HASH` signs out password sessions. Removing an address from `ADMIN_GOOGLE_EMAILS` signs that Google account out on the next page load.
 
@@ -92,10 +95,10 @@ This is done once by whoever is hosting the site. The shop owner only needs the 
 2. Go to **APIs & Services → OAuth consent screen**. Choose **External**. Set the app name to ChellsHub and use a support email you can check. The scopes you need are the default OpenID ones: `openid`, `email`, and `profile`.
 3. While the app is in **Testing**, add the owner's Gmail under **Test users**. Google will only show the consent screen to test users until the app is published. The shop's own allow list is a second lock: even a published app only lets in addresses in `ADMIN_GOOGLE_EMAILS`.
 4. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**. Choose **Web application**.
-5. Under **Authorized JavaScript origins**, add `http://localhost:3000` and the public site, for example `https://chellshub.example`.
+5. Under **Authorized JavaScript origins**, add `http://localhost:3000` and the public site, for example `https://chellshub.vercel.app`.
 6. Under **Authorized redirect URIs**, add the callback exactly:
    - `http://localhost:3000/api/auth/google/callback`
-   - `https://chellshub.example/api/auth/google/callback` (use the real public address)
+   - `https://chellshub.vercel.app/api/auth/google/callback` (use the real Vercel address)
 7. Copy the client ID and client secret into `.env`:
 
 ```bash
@@ -106,62 +109,84 @@ ADMIN_GOOGLE_EMAILS=owner@gmail.com
 
 More than one owner email is fine: `owner@gmail.com, helper@gmail.com`.
 
-On Fly.io the app sees the public `https` address, so you usually do not set `GOOGLE_REDIRECT_URI`. Set it only when sign-in bounces to the wrong host. It must be the same callback you entered in Google Cloud.
+On Vercel, set `GOOGLE_REDIRECT_URI` to the production callback, such as `https://chellshub.vercel.app/api/auth/google/callback`. That must be the same address you entered in Google Cloud. Vercel sends the public `https` host, so sign-in still works if you leave `GOOGLE_REDIRECT_URI` blank and the owner opens the production site. Set it when you want Google to return to that one address even if someone opened a preview link.
 
 Customers are not signed in with Google. Only the allow-listed owner accounts can open `/admin`. A Google account that is not on the list is sent back to the login page, and the page does not repeat that email address.
 
-## Deploy it
+## Deploy on Vercel + Supabase
 
-Products and photos live in one folder (`DATA_DIR`): a SQLite database file and an `uploads` folder. The host must keep that folder on a real disk. A host that wipes the disk on restart, such as a typical serverless host, will forget the products.
+This is the free way to put the shop online. [Vercel Hobby](https://vercel.com/pricing) runs the website. [Supabase](https://supabase.com/pricing) keeps the products, orders, and photos. Neither asks for a card on the free plan. Vercel does not keep a disk, so the shop does not store its database on the server.
 
-### On a computer you already have
+You need a Supabase account and a Vercel account. Use the same GitHub account you used for this project if you can.
 
-This can stay online for free if a computer stays on:
+### 1. Create the Supabase project
+
+1. In Supabase, create a new project. Wait until it finishes starting.
+2. Open **Project Settings → API**.
+3. Copy **Project URL**. That is `SUPABASE_URL`.
+4. Copy the **service_role** key. That is `SUPABASE_SERVICE_ROLE_KEY`. It can read and write everything. Do not put it in a web page, a screenshot, or git.
+5. Open **Project Settings → Database → Connection string → URI**. Copy it. That is `SUPABASE_DB_URL`. It contains the database password.
+
+### 2. Create the tables and the photo bucket
+
+On your computer, from this folder, with those three values in `.env`:
 
 ```bash
 npm install
-npm run build
-npm start
+npm run db:setup
 ```
 
-The site listens on port 3000. Put it behind HTTPS before anyone uses it on the public internet. A free [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) can do that. Set `COOKIE_SECURE=true` when the public address is HTTPS.
+That runs `supabase/migrations/20261019120000_init.sql`. It creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. The website uploads photos with the service role key. Visitors only receive the public photo address.
 
-Back up the `data` folder (`chellshub.sqlite` and `uploads`). That folder is the whole shop.
+You can do the same thing without the script. Open the Supabase **SQL Editor**, paste the whole migration file, and run it.
 
-### Docker
+### 3. Load the sample products
+
+```bash
+npm run seed
+```
+
+That uploads the four sample photos and inserts the sample products. Run it again and it does nothing. After the owner deletes the samples, they stay deleted.
+
+The website also loads those samples the first time someone opens the shop, if the seed files are present and the shop is still empty. `npm run seed` is the step to rely on.
+
+### 4. Deploy on Vercel
+
+1. In Vercel, import this GitHub repository. Framework preset: Next.js. Node.js version: **22**.
+2. Add these environment variables for Production (and Preview if you want previews to work):
+
+| Name | Value |
+| --- | --- |
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key |
+| `SESSION_SECRET` | Long random string, at least 32 characters |
+| `ADMIN_PASSWORD_HASH` | From `npm run hash-password`, or leave blank for Google only |
+| `ADMIN_USERNAME` | `admin`, unless you want another name |
+| `GOOGLE_CLIENT_ID` | From Google Cloud, if you use Google sign-in |
+| `GOOGLE_CLIENT_SECRET` | From Google Cloud |
+| `ADMIN_GOOGLE_EMAILS` | The owner's Gmail address |
+| `GOOGLE_REDIRECT_URI` | `https://chellshub.vercel.app/api/auth/google/callback` |
+| `COOKIE_SECURE` | `true` |
+
+3. Deploy. Vercel prints the site address. If it is not `chellshub.vercel.app`, use the real address in Google Cloud and in `GOOGLE_REDIRECT_URI`.
+4. In Google Cloud, set the JavaScript origin to `https://your-site.vercel.app` and the redirect URI to `https://your-site.vercel.app/api/auth/google/callback`.
+5. Open the site, sign in, and check **Orders** after a test checkout.
+
+Photos the owner uploads are resized in the browser, then the server checks they are a real JPG, PNG, WEBP, or GIF under 4 MB. That stays inside Vercel's upload limit. The shop shows them from the public Supabase address. `next/image` is not used, so you do not add an image host in the Next config.
+
+### Try it on your computer
+
+Leave `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` blank and the site uses a SQLite file in `data/`. That is only for your computer. `npm run dev` then works without Supabase.
+
+To use the same Supabase project from your computer, put the Supabase values in `.env` and run `npm run db:setup` and `npm run seed` first. `npm run dev` then reads and writes Supabase.
+
+Docker still runs the SQLite copy for a local trial:
 
 ```bash
 cp .env.example .env
-# Fill in SESSION_SECRET and ADMIN_PASSWORD_HASH first.
+# Fill in SESSION_SECRET and ADMIN_PASSWORD_HASH. Leave the Supabase lines blank.
 docker compose up --build
 ```
-
-Photos and the database stay in the `chellshub-data` volume. The compose file sets `COOKIE_SECURE=false` so login works on local HTTP. On a public server, serve HTTPS and set `COOKIE_SECURE=true`.
-
-### Fly.io
-
-[Fly.io](https://fly.io/) can run the app and attach a small disk, so products survive restarts. New accounts often get trial credit. A shop this small fits on the smallest machine. After the credit, keeping it online is usually a few US dollars a month, not a big hosting plan. Check Fly's current prices before you rely on it, because allowances change.
-
-Install the `flyctl` command, then from this folder:
-
-```bash
-# Edit fly.toml and change app = "chellshub" if that name is taken.
-fly launch --no-deploy --copy-config
-fly volumes create chellshub_data --region lhr --size 1
-fly secrets set \
-  ADMIN_USERNAME=admin \
-  ADMIN_PASSWORD_HASH='paste-the-value-here' \
-  SESSION_SECRET='paste-the-long-random-string-here' \
-  GOOGLE_CLIENT_ID='paste-the-client-id' \
-  GOOGLE_CLIENT_SECRET='paste-the-client-secret' \
-  ADMIN_GOOGLE_EMAILS='owner@gmail.com'
-fly deploy
-fly open
-```
-
-The volume name `chellshub_data` must match `source` in `fly.toml`, and its region must match `primary_region`. Only one machine can use that disk. The app sleeps when nobody is visiting and wakes on the next visit, which can take a few seconds.
-
-`fly.toml` turns on HTTPS and `COOKIE_SECURE=true`. Do not put the password or `SESSION_SECRET` in `fly.toml`. Those belong in `fly secrets`.
 
 ## Checks
 
@@ -178,10 +203,11 @@ npm run build
 - The owner can sign in with Google, if those env vars are set, or with the username and password. Both use the same signed cookie.
 - Google sign-in checks the email against `ADMIN_GOOGLE_EMAILS` on every request. The password is checked against a bcrypt hash. Neither secret is in the code.
 - The login cookie is httpOnly, signed, and lasts 7 days. A wrong password is rate limited.
-- A customer's cart lives in the browser. Checkout writes an order into SQLite using the prices in the database at that moment, then the owner sees it under Orders.
+- A customer's cart lives in the browser. Checkout writes an order into Supabase (or the local SQLite file) using the prices in the database at that moment, then the owner sees it under Orders.
 - The public confirmation page shows the order code only. It does not show the phone number or delivery notes.
-- Uploaded files must be real JPG, PNG, WEBP, or GIF images, and must be under 5 MB after the phone resizes them.
-- Sample products are loaded once, from `seed/products.json`, the first time the database is created.
+- Uploaded files must be real JPG, PNG, WEBP, or GIF images, and must be under 4 MB after the phone resizes them.
+- On Vercel, wrong password attempts are counted in Supabase so the limit still works when the server wakes up cold. On your computer, without Supabase, that count stays in memory.
+- Sample products are loaded once, from `seed/products.json`. `npm run seed` loads them into Supabase. They do not come back after the owner deletes them.
 
 ```text
 src/app/page.tsx                 Homepage
@@ -194,6 +220,8 @@ src/app/admin/login/page.tsx     Owner sign-in
 src/app/api/auth/google/         Google OAuth start and callback
 src/lib/products.ts              Product list shared by the shop and the owner page
 src/lib/orders.ts                Checkout and order status
-src/lib/db.ts                    SQLite database and first-run samples
+src/lib/supabase/                Supabase products, orders, photos, and seed
+src/lib/db.ts                    Local SQLite, used when Supabase is not configured
+supabase/migrations/             SQL to paste or run with npm run db:setup
 seed/                            Sample names, prices, and pictures
 ```

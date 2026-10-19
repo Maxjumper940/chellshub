@@ -1,8 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
-import { uploadsDir } from "@/lib/db";
+import { storageMode, MAX_PHOTO_BYTES } from "@/lib/supabase/env";
 
-const MAX_BYTES = 5 * 1024 * 1024;
 const STORED_FILE = /^[a-z0-9-]{1,80}\.(jpg|png|webp|gif|svg)$/i;
 
 export function isSafeImageFile(name: string): boolean {
@@ -58,43 +55,42 @@ export function contentTypeFor(fileName: string): string | null {
   }
 }
 
-export function imagePath(fileName: string): string | null {
-  if (!isSafeImageFile(fileName)) return null;
-  const root = path.resolve(uploadsDir());
-  const full = path.resolve(root, fileName);
-  if (!full.startsWith(`${root}${path.sep}`)) return null;
-  return full;
-}
-
-export async function storePhoto(file: File): Promise<{ file: string } | { error: string }> {
+export async function readPhotoFile(file: File): Promise<{ buffer: Buffer; extension: "jpg" | "png" | "webp" | "gif" } | { error: string }> {
   if (file.size <= 0) {
     return { error: "Add a photo. You can take one or choose one from your gallery." };
   }
-  if (file.size > MAX_BYTES) {
-    return { error: "That photo is too large. Please use one under 5 MB." };
+  if (file.size > MAX_PHOTO_BYTES) {
+    return { error: "That photo is too large. Please use one under 4 MB." };
   }
-
   const buffer = Buffer.from(await file.arrayBuffer());
   const extension = sniffImage(buffer);
   if (!extension) {
     return { error: "Please use a JPG, PNG, WEBP, or GIF photo." };
   }
+  return { buffer, extension };
+}
 
-  const fileName = `${crypto.randomUUID()}.${extension}`;
-  const full = imagePath(fileName);
-  if (!full) return { error: "Could not save that photo. Please try again." };
-
-  fs.mkdirSync(uploadsDir(), { recursive: true });
-  fs.writeFileSync(full, buffer);
+export async function storePhoto(file: File): Promise<{ file: string } | { error: string }> {
+  const photo = await readPhotoFile(file);
+  if ("error" in photo) return photo;
+  const fileName = `${crypto.randomUUID()}.${photo.extension}`;
+  if (storageMode() === "supabase") {
+    const remote = await import("@/lib/supabase/photos");
+    const saved = await remote.uploadPhoto(fileName, photo.buffer);
+    if ("error" in saved) return saved;
+    return { file: fileName };
+  }
+  const local = await import("@/lib/sqlite/files");
+  local.writeLocalPhoto(fileName, photo.buffer);
   return { file: fileName };
 }
 
-export function deleteStoredImage(fileName: string): void {
-  const full = imagePath(fileName);
-  if (!full) return;
-  try {
-    fs.rmSync(full, { force: true });
-  } catch (error) {
-    console.error("Could not delete a product photo", fileName, error);
+export async function deleteStoredImage(fileName: string): Promise<void> {
+  if (storageMode() === "supabase") {
+    const remote = await import("@/lib/supabase/photos");
+    await remote.deletePhoto(fileName);
+    return;
   }
+  const local = await import("@/lib/sqlite/files");
+  local.deleteLocalImage(fileName);
 }

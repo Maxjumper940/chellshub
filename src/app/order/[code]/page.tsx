@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function OrderConfirmationPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  if (!isOrderCode(code) || !orderCodeExists(code)) notFound();
+  if (!isOrderCode(code) || !(await orderCodeExists(code))) notFound();
 
   return (
     <main id="content" className="page">
