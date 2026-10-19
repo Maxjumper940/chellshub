@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Ankara tote bag",
+    "priceKobo": 850000,
+    "image": "ankara-tote.svg"
+  },
+  {
+    "name": "Raw shea butter",
+    "priceKobo": 320000,
+    "image": "shea-butter.svg"
+  },
+  {
+    "name": "Woven market basket",
+    "priceKobo": 1200000,
+    "image": "woven-basket.svg"
+  },
+  {
+    "name": "Zobo drink blend",
+    "priceKobo": 180000,
+    "image": "zobo-blend.svg"
+  }
+]
