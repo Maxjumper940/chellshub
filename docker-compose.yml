@@ -1,0 +1,18 @@
+services:
+  chellshub:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: /data
+      NODE_ENV: production
+      # Local Docker is plain HTTP. A public site should use HTTPS and set this to true.
+      COOKIE_SECURE: "false"
+    volumes:
+      - chellshub-data:/data
+    restart: unless-stopped
+
+volumes:
+  chellshub-data:

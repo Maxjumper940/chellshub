@@ -1,0 +1,68 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { sessionCookieOptions } from "@/lib/auth";
+import {
+  OAUTH_STATE_COOKIE,
+  fetchGoogleProfile,
+  googleRedirectUri,
+  googleSetup,
+  isAdminGoogleEmail,
+  publicOrigin,
+} from "@/lib/google";
+import { SESSION_COOKIE, hasSessionSecret, signSession } from "@/lib/session-token";
+
+export const dynamic = "force-dynamic";
+
+function statesMatch(left: string, right: string): boolean {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  if (a.length === 0 || a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+function fail(origin: string, code: string): NextResponse {
+  const login = new URL("/admin/login", origin);
+  login.searchParams.set("error", code);
+  const response = NextResponse.redirect(login);
+  response.cookies.set(OAUTH_STATE_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  const origin = publicOrigin(request);
+  const oauthError = request.nextUrl.searchParams.get("error");
+  if (oauthError === "access_denied") return fail(origin, "google_cancelled");
+  if (oauthError) return fail(origin, "google_failed");
+
+  if (!hasSessionSecret() || googleSetup() !== "ready") return fail(origin, "google_incomplete");
+
+  const state = request.nextUrl.searchParams.get("state") ?? "";
+  const saved = request.cookies.get(OAUTH_STATE_COOKIE)?.value ?? "";
+  if (!statesMatch(state, saved)) return fail(origin, "google_failed");
+
+  const code = request.nextUrl.searchParams.get("code") ?? "";
+  const profile = await fetchGoogleProfile(code, googleRedirectUri(origin));
+  if (!profile) return fail(origin, "google_failed");
+  if (!profile.emailVerified) return fail(origin, "google_unverified");
+  if (!isAdminGoogleEmail(profile.email)) return fail(origin, "google_denied");
+
+  const token = await signSession({
+    username: profile.email,
+    provider: "google",
+    email: profile.email,
+  });
+  const response = NextResponse.redirect(new URL("/admin", origin));
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  response.cookies.set(OAUTH_STATE_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}

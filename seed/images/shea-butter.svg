@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Jar of raw shea butter">
+  <rect width="800" height="800" fill="#f6efe2"/>
+  <circle cx="160" cy="180" r="90" fill="#e7f0df"/>
+  <ellipse cx="400" cy="690" rx="170" ry="26" fill="#e6d8c4"/>
+  <rect x="275" y="250" width="250" height="70" rx="18" fill="#c9853a"/>
+  <rect x="300" y="300" width="200" height="28" fill="#f3e6cf"/>
+  <path d="M255 330h290v250c0 40-60 70-145 70s-145-30-145-70z" fill="#f7f3ea" stroke="#e4d3b4" stroke-width="6"/>
+  <path d="M270 430h260v130c0 28-48 52-130 52s-130-24-130-52z" fill="#f0d48a"/>
+  <path d="M300 470c40 20 70 18 110-4 36 24 78 22 120 2" fill="none" stroke="#e2bf64" stroke-width="10" stroke-linecap="round"/>
+  <path d="M560 210c40 10 70 48 62 92-46-8-78-36-92-78 8-8 18-12 30-14z" fill="#2f6b4f"/>
+  <path d="M575 250c28 36 30 70 18 104" fill="none" stroke="#1d4a36" stroke-width="6" stroke-linecap="round"/>
+</svg>
