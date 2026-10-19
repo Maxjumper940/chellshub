@@ -3,6 +3,7 @@ import "@fontsource/outfit/latin-400.css";
 import "@fontsource/outfit/latin-500.css";
 import "@fontsource/outfit/latin-600.css";
 import "@fontsource-variable/fraunces/wght.css";
+import { CartProvider } from "@/components/CartProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getSession } from "@/lib/auth";
@@ -31,9 +32,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en">
       <body>
-        <SiteHeader owner={owner} />
-        {children}
-        <SiteFooter owner={owner} />
+        <CartProvider>
+          <SiteHeader owner={owner} />
+          {children}
+          <SiteFooter owner={owner} />
+        </CartProvider>
       </body>
     </html>
   );

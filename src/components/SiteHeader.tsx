@@ -1,4 +1,5 @@
 import { logout } from "@/app/admin/actions";
+import { CartLink } from "@/components/CartLink";
 
 export function SiteHeader({ owner }: { owner: boolean }) {
   return (
@@ -16,7 +17,9 @@ export function SiteHeader({ owner }: { owner: boolean }) {
         <nav className="nav" aria-label="Main">
           <a href="/">Home</a>
           <a href="/shop">Shop</a>
+          <CartLink />
           {owner ? <a href="/admin">Products</a> : null}
+          {owner ? <a href="/admin/orders">Orders</a> : null}
           {owner ? (
             <form action={logout}>
               <button className="link-button" type="submit">

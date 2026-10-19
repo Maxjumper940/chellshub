@@ -14,6 +14,7 @@ export default function HomePage() {
           <h1>ChellsHub</h1>
           <p className="lede">
             Welcome. Have a look at what we have in the shop. Every item has a photo and a price in Nigerian naira.
+            Add what you want to the cart, and the shop will confirm your order.
           </p>
           <a className="button" href="/shop">
             See the shop

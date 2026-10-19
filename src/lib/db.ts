@@ -26,18 +26,16 @@ export function resetDbForTests(): void {
 export function getDb(): DatabaseSync {
   if (!globalForDb.chellshubDb) {
     globalForDb.chellshubDb = openDatabase();
+  } else {
+    ensureSchema(globalForDb.chellshubDb);
   }
   return globalForDb.chellshubDb;
 }
 
-function openDatabase(): DatabaseSync {
-  const dir = dataDir();
-  fs.mkdirSync(dir, { recursive: true });
-  fs.mkdirSync(path.join(dir, "uploads"), { recursive: true });
-
-  const database = new DatabaseSync(path.join(dir, "chellshub.sqlite"), { timeout: 5000 });
+function ensureSchema(database: DatabaseSync): void {
   database.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS products (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -51,7 +49,35 @@ function openDatabase(): DatabaseSync {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS orders (
+      id TEXT PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      customer_name TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      notes TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'done')),
+      total_kobo INTEGER NOT NULL CHECK (total_kobo >= 0),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS order_items (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL REFERENCES orders(id),
+      product_id TEXT,
+      product_name TEXT NOT NULL,
+      unit_price_kobo INTEGER NOT NULL CHECK (unit_price_kobo >= 0),
+      quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99)
+    ) STRICT;
   `);
+}
+
+function openDatabase(): DatabaseSync {
+  const dir = dataDir();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(dir, "uploads"), { recursive: true });
+
+  const database = new DatabaseSync(path.join(dir, "chellshub.sqlite"), { timeout: 5000 });
+  ensureSchema(database);
   seedIfNeeded(database);
   return database;
 }

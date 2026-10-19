@@ -9,7 +9,7 @@ export function LoginForm() {
 
   return (
     <form
-      className="form-card"
+      className="login-form"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);

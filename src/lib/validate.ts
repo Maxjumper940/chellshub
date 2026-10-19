@@ -8,3 +8,22 @@ export function parseProductName(input: string): string | null {
 export function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
+
+export function parseCustomerName(input: string): string | null {
+  return parseProductName(input);
+}
+
+export function parsePhone(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return null;
+  const compact = trimmed.replace(/[\s().-]/g, "");
+  if (!/^\+?\d{7,15}$/.test(compact)) return null;
+  return compact;
+}
+
+export function parseNotes(input: string): string | null {
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input)) return null;
+  const notes = input.replace(/\r\n/g, "\n").trim();
+  if (notes.length > 400) return null;
+  return notes;
+}

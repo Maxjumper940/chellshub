@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AddToCartButton } from "@/components/AddToCartButton";
 
 export type ShopProduct = {
   id: string;
@@ -29,15 +30,25 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
       <ul className="product-grid">
         {products.map((product) => (
           <li key={product.id}>
-            <button type="button" className="product-card" onClick={() => setActive(product)}>
-              <span className="product-photo">
-                <img src={`/media/${product.imageFile}`} alt="" />
-              </span>
-              <span className="product-body">
-                <span className="product-name">{product.name}</span>
-                <span className="product-price">{product.priceLabel}</span>
-              </span>
-            </button>
+            <article className="product-card">
+              <button
+                type="button"
+                className="product-photo-button"
+                onClick={() => setActive(product)}
+                aria-label={`View ${product.name}`}
+              >
+                <span className="product-photo">
+                  <img src={`/media/${product.imageFile}`} alt="" />
+                </span>
+              </button>
+              <div className="product-body">
+                <p className="product-name">{product.name}</p>
+                <p className="product-price">{product.priceLabel}</p>
+              </div>
+              <div className="product-actions">
+                <AddToCartButton productId={product.id} name={product.name} />
+              </div>
+            </article>
           </li>
         ))}
       </ul>
@@ -57,9 +68,12 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
               <p className="product-name">{active.name}</p>
               <p className="product-price">{active.priceLabel}</p>
             </div>
-            <button type="button" className="button" onClick={() => setActive(null)}>
-              Close
-            </button>
+            <div className="lightbox-actions">
+              <AddToCartButton productId={active.id} name={active.name} />
+              <button type="button" className="button button-secondary" onClick={() => setActive(null)}>
+                Close
+              </button>
+            </div>
           </>
         ) : null}
       </dialog>

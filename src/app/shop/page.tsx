@@ -23,7 +23,10 @@ export default function ShopPage() {
       <div className="wrap">
         <p className="eyebrow">ChellsHub</p>
         <h1>Shop</h1>
-        <p className="lede">Everything currently for sale. Prices are in Nigerian naira (₦).</p>
+        <p className="lede">
+          Everything currently for sale. Prices are in Nigerian naira (₦). Add items to your cart, then leave your name
+          and phone. Payment is arranged with the shop, not on this site.
+        </p>
         <p className="count">{countLabel(products.length)}</p>
         <ProductGrid products={products} />
       </div>

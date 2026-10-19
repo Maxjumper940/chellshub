@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { isUuid, parseProductName } from "../src/lib/validate.ts";
+import { isUuid, parseCustomerName, parseNotes, parsePhone, parseProductName } from "../src/lib/validate.ts";
 
 describe("product names", () => {
   test("trims and keeps a normal name", () => {
@@ -12,6 +12,17 @@ describe("product names", () => {
     assert.equal(parseProductName("   "), null);
     assert.equal(parseProductName("a".repeat(81)), null);
     assert.equal(parseProductName("bad\nname"), null);
+  });
+
+  test("accepts a phone number and delivery notes", () => {
+    assert.equal(parseCustomerName(" Ada Lovelace "), "Ada Lovelace");
+    assert.equal(parsePhone("0803 123 4567"), "08031234567");
+    assert.equal(parsePhone("+234 803 123 4567"), "+2348031234567");
+    assert.equal(parsePhone("123"), null);
+    assert.equal(parsePhone("phone number"), null);
+    assert.equal(parseNotes("Gate 2\nCall on arrival"), "Gate 2\nCall on arrival");
+    assert.equal(parseNotes("x".repeat(401)), null);
+    assert.equal(parseNotes("bad\u0000note"), null);
   });
 
   test("checks ids", () => {
