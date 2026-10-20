@@ -14,6 +14,10 @@ test("a visitor cannot open the dashboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.goto("/admin/helpers");
   await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/admin/import");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/admin/settings");
+  await expect(page).toHaveURL(/\/admin\/login/);
 });
 
 test("browse, add to cart, change the cart, and place an order", async ({ page }) => {
@@ -137,6 +141,13 @@ test("a helper with products access cannot open orders or helpers", async ({ pag
 
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Welcome back, Ada" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Needs price" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.goto("/admin/import");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/settings");
+  await expect(page).toHaveURL(/\/admin$/);
   await expect(page.locator(".console-tabs").getByRole("link", { name: "Products" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Orders" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Helpers" })).toHaveCount(0);
@@ -146,4 +157,66 @@ test("a helper with products access cannot open orders or helpers", async ({ pag
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/helpers");
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+test("a product with no price asks on WhatsApp, then shows Add to cart after a price is saved", async ({ page }) => {
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill("admin");
+  await page.getByLabel("Password").fill("shop-e2e-pass");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, admin" })).toBeVisible();
+  await page.goto("/admin/products");
+  await page.locator("input[type=file]").last().setInputFiles({
+    name: "bowl.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await page.getByLabel("Product name").fill("Quiet bowl");
+  await page.getByRole("checkbox", { name: "No price yet (Ask for price)" }).check();
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.locator(".shelf-item", { hasText: "Quiet bowl" })).toContainText("No price");
+
+  await page.goto("/shop");
+  const card = page.locator(".product-card", { hasText: "Quiet bowl" });
+  await expect(card).toContainText("Ask for price");
+  await expect(card.locator(".product-actions button")).toHaveCount(0);
+  const ask = card.getByRole("link", { name: "Ask for price" });
+  await expect(ask).toHaveAttribute("href", /wa\.me\/2349067998885/);
+  await expect(ask).toHaveAttribute("href", /Quiet%20bowl/);
+
+  await page.goto("/admin");
+  await expect(page.getByRole("link", { name: "Needs price" })).toBeVisible();
+  await page.goto("/admin/products?price=missing");
+  const row = page.locator(".shelf-item", { hasText: "Quiet bowl" });
+  await row.getByLabel("Price in naira for Quiet bowl").fill("1200");
+  await row.getByRole("button", { name: "Save price" }).click();
+  await expect(page.getByText("Quiet bowl now shows its price")).toBeVisible();
+
+  await page.goto("/shop");
+  const priced = page.locator(".product-card", { hasText: "Quiet bowl" });
+  await expect(priced).toContainText("₦1,200");
+  await expect(priced.getByRole("button", { name: "Add Quiet bowl to cart" })).toBeVisible();
+
+  await page.goto("/admin/import");
+  await page.getByLabel("Choose the CSV").setInputFiles({
+    name: "products.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("name,price,category,image\nImported cup,,Cups,cup.png\n"),
+  });
+  await page.getByLabel("Choose photos").setInputFiles({
+    name: "cup.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await expect(page.getByRole("cell", { name: "Ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm 1 product" }).click();
+  await expect(page.getByText("Created 1.")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm 1 product" }).click();
+  await expect(page.getByText("Already imported 1.")).toBeVisible();
 });

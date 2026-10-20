@@ -3,7 +3,7 @@ import { storageMode } from "@/lib/supabase/env";
 export type Product = {
   id: string;
   name: string;
-  priceKobo: number;
+  priceKobo: number | null;
   priceLabel: string;
   priceInput: string;
   imageFile: string;
@@ -18,8 +18,15 @@ export type Product = {
 
 export type ProductInput = {
   name: string;
-  priceKobo: number;
+  priceKobo: number | null;
   imageFile: string;
+  categoryId?: string | null;
+};
+
+export type ProductUpdate = {
+  name: string;
+  priceKobo: number | null;
+  imageFile?: string;
   categoryId?: string | null;
 };
 
@@ -50,10 +57,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   return store.createProduct(input);
 }
 
-export async function updateProduct(
-  id: string,
-  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
-): Promise<Product | null> {
+export async function updateProduct(id: string, input: ProductUpdate): Promise<Product | null> {
   if (storageMode() === "supabase") {
     const store = await import("@/lib/supabase/products");
     return store.updateProduct(id, input);

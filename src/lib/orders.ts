@@ -36,6 +36,22 @@ export type ShopOrder = {
 
 export type OrderResult = { ok: true; code: string; totalKobo: number } | { ok: false; message: string };
 
+export const UNPRICED_ORDER_MESSAGE =
+  "One item has no price yet. Remove it from the cart and ask the shop for the price.";
+
+export function quoteLines(
+  lines: readonly { priceKobo: number | null; quantity: number }[],
+): { ok: true; totalKobo: number } | { ok: false; message: string } {
+  if (lines.some((line) => line.priceKobo === null)) {
+    return { ok: false, message: UNPRICED_ORDER_MESSAGE };
+  }
+  const totalKobo = lines.reduce((sum, line) => sum + (line.priceKobo ?? 0) * line.quantity, 0);
+  if (!Number.isSafeInteger(totalKobo)) {
+    return { ok: false, message: "That order is too large. Remove a few items and try again." };
+  }
+  return { ok: true, totalKobo };
+}
+
 export function isOrderStatus(value: string): value is OrderStatus {
   return (ORDER_STATUSES as readonly string[]).includes(value);
 }

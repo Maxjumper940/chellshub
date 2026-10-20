@@ -1,5 +1,5 @@
 import { getDb } from "@/lib/db";
-import { formatNaira, koboToInput } from "@/lib/money";
+import { describePrice } from "@/lib/money";
 import { deleteLocalImage } from "@/lib/sqlite/files";
 import type { Product } from "@/lib/products";
 
@@ -8,18 +8,20 @@ function text(value: unknown): string {
 }
 
 function mapProduct(row: Record<string, unknown>): Product {
-  const priceKobo = row.price_kobo;
-  if (typeof priceKobo !== "number") {
+  const rawPrice = row.price_kobo;
+  if (rawPrice !== null && typeof rawPrice !== "number") {
     throw new Error("A product price could not be read.");
   }
+  const priceKobo = rawPrice;
+  const price = describePrice(priceKobo);
   const imageFile = text(row.image_file);
   const categoryId = text(row.category_id);
   return {
     id: text(row.id),
     name: text(row.name),
     priceKobo,
-    priceLabel: formatNaira(priceKobo),
-    priceInput: koboToInput(priceKobo),
+    priceLabel: price.priceLabel,
+    priceInput: price.priceInput,
     imageFile,
     imageUrl: `/media/${imageFile}`,
     isSample: row.is_sample === 1,
@@ -59,7 +61,7 @@ function imageStillUsed(fileName: string, exceptId = ""): boolean {
 
 export function createProduct(input: {
   name: string;
-  priceKobo: number;
+  priceKobo: number | null;
   imageFile: string;
   categoryId?: string | null;
 }): Product {
@@ -78,7 +80,7 @@ export function createProduct(input: {
 
 export function updateProduct(
   id: string,
-  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
+  input: { name: string; priceKobo: number | null; imageFile?: string; categoryId?: string | null },
 ): Product | null {
   const existing = getProduct(id);
   if (!existing) return null;

@@ -5,6 +5,7 @@ const LAGOS_OFFSET_MS = 60 * 60 * 1000;
 
 export type DashboardCardId =
   | "products"
+  | "needsPrice"
   | "categories"
   | "ordersToday"
   | "pending"
@@ -12,7 +13,7 @@ export type DashboardCardId =
   | "revenue"
   | "helpers";
 
-export type DashboardActionId = "addProduct" | "viewOrders" | "addCategory" | "addHelper";
+export type DashboardActionId = "addProduct" | "setPrices" | "viewOrders" | "addCategory" | "addHelper";
 
 export type DashboardPanelId = "orders" | "products";
 
@@ -47,7 +48,7 @@ export function welcomeName(access: Pick<ShopAccess, "name" | "email" | "usernam
 
 export function dashboardCards(access: AccessShape): DashboardCardId[] {
   const cards: DashboardCardId[] = [];
-  if (access.sections.includes("products")) cards.push("products", "categories");
+  if (access.sections.includes("products")) cards.push("products", "needsPrice", "categories");
   if (access.sections.includes("orders")) cards.push("ordersToday", "pending", "completed", "revenue");
   if (access.kind === "owner") cards.push("helpers");
   return cards;
@@ -55,14 +56,14 @@ export function dashboardCards(access: AccessShape): DashboardCardId[] {
 
 export function dashboardActions(access: AccessShape): DashboardActionId[] {
   const actions: DashboardActionId[] = [];
-  if (access.sections.includes("products")) actions.push("addProduct");
+  if (access.sections.includes("products")) actions.push("addProduct", "setPrices");
   if (access.sections.includes("orders")) actions.push("viewOrders");
   if (access.sections.includes("products")) actions.push("addCategory");
   if (access.kind === "owner") actions.push("addHelper");
   return actions;
 }
 
-export type ConsoleItemId = "dashboard" | "products" | "categories" | "orders" | "helpers";
+export type ConsoleItemId = "dashboard" | "products" | "categories" | "import" | "orders" | "helpers" | "settings";
 
 export function consoleItems(access: AccessShape): { id: ConsoleItemId; href: string; label: string }[] {
   const items: { id: ConsoleItemId; href: string; label: string }[] = [
@@ -74,11 +75,15 @@ export function consoleItems(access: AccessShape): { id: ConsoleItemId; href: st
       { id: "categories", href: "/admin/categories", label: "Categories" },
     );
   }
+  if (access.kind === "owner") {
+    items.push({ id: "import", href: "/admin/import", label: "Import" });
+  }
   if (access.sections.includes("orders")) {
     items.push({ id: "orders", href: "/admin/orders", label: "Orders" });
   }
   if (access.kind === "owner") {
     items.push({ id: "helpers", href: "/admin/helpers", label: "Helpers" });
+    items.push({ id: "settings", href: "/admin/settings", label: "Settings" });
   }
   return items;
 }

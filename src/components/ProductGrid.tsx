@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { EmptyState } from "@/components/EmptyState";
+import { Glyph } from "@/components/Glyph";
 
 export type ShopProduct = {
   id: string;
@@ -10,7 +12,20 @@ export type ShopProduct = {
   priceLabel: string;
   imageUrl: string;
   categoryName?: string | null;
+  askHref: string | null;
 };
+
+function BuyOrAsk({ product }: { product: ShopProduct }) {
+  if (product.askHref) {
+    return (
+      <a className="button" href={product.askHref} target="_blank" rel="noopener noreferrer">
+        <Glyph icon={MessageCircle} />
+        Ask for price
+      </a>
+    );
+  }
+  return <AddToCartButton productId={product.id} name={product.name} />;
+}
 
 export function ProductGrid({ products, listKey = "all" }: { products: ShopProduct[]; listKey?: string }) {
   const [active, setActive] = useState<ShopProduct | null>(null);
@@ -59,7 +74,7 @@ export function ProductGrid({ products, listKey = "all" }: { products: ShopProdu
                 {product.categoryName ? <p className="product-category">{product.categoryName}</p> : null}
               </div>
               <div className="product-actions">
-                <AddToCartButton productId={product.id} name={product.name} />
+                <BuyOrAsk product={product} />
               </div>
             </article>
           </li>
@@ -82,7 +97,7 @@ export function ProductGrid({ products, listKey = "all" }: { products: ShopProdu
               <p className="product-price">{active.priceLabel}</p>
             </div>
             <div className="lightbox-actions">
-              <AddToCartButton productId={active.id} name={active.name} />
+              <BuyOrAsk product={active} />
               <button type="button" className="button button-secondary" onClick={() => setActive(null)}>
                 Close
               </button>

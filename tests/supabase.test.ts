@@ -93,4 +93,13 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     assert.match(sql, /revoke all on table public\.categories from anon, authenticated/i);
     assert.match(sql, /grant all on table public\.categories to service_role/i);
   });
+
+  test("ships a migration that lets a product price be empty", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261020180000_optional_price.sql"),
+      "utf8",
+    );
+    assert.match(sql, /alter column price_kobo drop not null/i);
+    assert.match(sql, /price_kobo is null or price_kobo >= 0/i);
+  });
 });

@@ -2,6 +2,7 @@ import { formatNaira } from "@/lib/money";
 import {
   isOrderStatus,
   newOrderCode,
+  quoteLines,
   type OrderItem,
   type OrderLineInput,
   type OrderResult,
@@ -80,10 +81,9 @@ export async function createOrder(input: {
   }
 
   const ready = priced.flatMap((line) => (line ? [line] : []));
-  const totalKobo = ready.reduce((sum, line) => sum + line.product.priceKobo * line.quantity, 0);
-  if (!Number.isSafeInteger(totalKobo)) {
-    return { ok: false, message: "That order is too large. Remove a few items and try again." };
-  }
+  const quote = quoteLines(ready.map((line) => ({ priceKobo: line.product.priceKobo, quantity: line.quantity })));
+  if (!quote.ok) return quote;
+  const totalKobo = quote.totalKobo;
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const id = crypto.randomUUID();
@@ -99,7 +99,7 @@ export async function createOrder(input: {
         id: crypto.randomUUID(),
         product_id: line.product.id,
         product_name: line.product.name,
-        unit_price_kobo: line.product.priceKobo,
+        unit_price_kobo: line.product.priceKobo ?? 0,
         quantity: line.quantity,
         position,
       })),
