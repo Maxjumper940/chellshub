@@ -23,7 +23,7 @@ function mapProduct(row: Record<string, unknown>): Product {
     priceLabel: price.priceLabel,
     priceInput: price.priceInput,
     imageFile,
-    imageUrl: `/media/${imageFile}`,
+    imageUrl: `/media/${encodeURIComponent(imageFile)}?v=${encodeURIComponent(text(row.updated_at))}`,
     isSample: row.is_sample === 1,
     categoryId: categoryId || null,
     categoryName: text(row.category_name) || null,

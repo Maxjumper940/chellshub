@@ -1,20 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FileUp } from "lucide-react";
 import { commitImportBatch, signImportUploads } from "@/app/admin/import-actions";
 import { Glyph } from "@/components/Glyph";
 import {
+  importObjectPath,
   MAX_IMPORT_PHOTO_BYTES,
+  planImportRow,
   previewImport,
   sniffImageBytes,
+  type ImportCatalogItem,
   type ImportPreviewRow,
 } from "@/lib/import-csv";
 import { NETWORK_ERROR } from "@/lib/messages";
 
 const CHUNK = 20;
+const NO_ROWS: ImportPreviewRow[] = [];
 
-type SummaryLine = { name: string; status: "created" | "skipped" | "failed"; message: string };
+type SummaryLine = { name: string; status: "created" | "updated" | "skipped" | "failed"; message: string };
 
 async function putSigned(url: string, file: File): Promise<void> {
   const body = new FormData();
@@ -34,11 +38,13 @@ async function putLocal(originalName: string, objectPath: string, file: File): P
   if (!response.ok || !payload.ok) throw new Error(payload.message || "upload");
 }
 
-export function ImportPanel() {
+export function ImportPanel({ catalog }: { catalog: ImportCatalogItem[] }) {
   const [csvText, setCsvText] = useState("");
   const [csvName, setCsvName] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [updateExisting, setUpdateExisting] = useState(false);
+  const [objectPaths, setObjectPaths] = useState<Record<string, string>>({});
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
   const [total, setTotal] = useState(0);
@@ -54,8 +60,42 @@ export function ImportPanel() {
     );
   }, [csvText, photos]);
 
-  const rows = preview && "rows" in preview ? preview.rows : [];
-  const validRows = rows.filter((row) => row.errors.length === 0);
+  const rows = preview && "rows" in preview ? preview.rows : NO_ROWS;
+
+  useEffect(() => {
+    let cancel = false;
+    const images = [...new Set(rows.map((row) => row.image).filter(Boolean))];
+    void (async () => {
+      if (images.length === 0) {
+        if (!cancel) setObjectPaths((current) => (Object.keys(current).length === 0 ? current : {}));
+        return;
+      }
+      const next: Record<string, string> = {};
+      for (const image of images) {
+        const objectPath = await importObjectPath(image);
+        if (objectPath) next[image.toLowerCase()] = objectPath;
+      }
+      if (!cancel) setObjectPaths(next);
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, [rows]);
+
+  const planned = useMemo(() => {
+    const earlier = new Set<string>();
+    return rows.map((row) => {
+      const duplicate =
+        updateExisting && row.errors.length === 0 && earlier.has(row.name.trim().toLowerCase());
+      if (row.errors.length === 0) earlier.add(row.name.trim().toLowerCase());
+      const plan = planImportRow(row.name, objectPaths[row.image.toLowerCase()] ?? null, updateExisting, catalog);
+      const planError = duplicate ? "This name is already on an earlier row." : plan.error;
+      const action = planError ? null : plan.action;
+      return { row, action, planError };
+    });
+  }, [rows, objectPaths, updateExisting, catalog]);
+
+  const validRows = planned.filter((item) => item.row.errors.length === 0 && !item.planError).map((item) => item.row);
 
   async function onConfirm() {
     if (!preview || !("rows" in preview) || validRows.length === 0 || running) return;
@@ -138,6 +178,7 @@ export function ImportPanel() {
         setPhase(`Saving products ${Math.min(index + chunk.length, pending.length)} of ${pending.length}`);
         const saved = await commitImportBatch(
           chunk.map((row) => ({ name: row.name, price: row.price, category: row.category, image: row.image })),
+          updateExisting,
         );
         if (!saved.ok) {
           for (const row of chunk) outcome.push({ name: row.name, status: "failed", message: saved.message });
@@ -158,6 +199,7 @@ export function ImportPanel() {
   }
 
   const created = summary?.filter((line) => line.status === "created").length ?? 0;
+  const updated = summary?.filter((line) => line.status === "updated").length ?? 0;
   const skipped = summary?.filter((line) => line.status === "skipped").length ?? 0;
   const failed = summary?.filter((line) => line.status === "failed").length ?? 0;
 
@@ -215,6 +257,23 @@ Gold necklace,,Jewellery,necklace.png`}</pre>
         </label>
         <p className="hint">{photos.length === 1 ? "1 photo chosen" : `${photos.length} photos chosen`}</p>
         {fileError ? <p className="alert">{fileError}</p> : null}
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={updateExisting}
+            onChange={(event) => {
+              setUpdateExisting(event.target.checked);
+              setSummary(null);
+            }}
+          />
+          <span>
+            <strong>Update existing products</strong>
+            <span className="hint import-update-hint">
+              A row whose name matches a product already in the shop replaces that photo. Category and price change
+              only when the cell is filled in and the value is different.
+            </span>
+          </span>
+        </label>
       </section>
 
       {preview && "error" in preview ? <p className="alert">{preview.error}</p> : null}
@@ -240,8 +299,8 @@ Gold necklace,,Jewellery,necklace.png`}</pre>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <PreviewRow key={`${row.line}-${row.image}`} row={row} />
+                {planned.map((item) => (
+                  <PreviewRow key={`${item.row.line}-${item.row.image}`} row={item.row} action={item.action} planError={item.planError} />
                 ))}
               </tbody>
             </table>
@@ -261,8 +320,8 @@ Gold necklace,,Jewellery,necklace.png`}</pre>
           {summary ? (
             <>
               <p className="status" role="status">
-                Created {created}. Already imported {skipped}. Failed {failed}. You can run the same file again. Rows that
-                already exist are skipped.
+                Created {created}. Updated {updated}. Already imported {skipped}. Failed {failed}. You can run the same
+                file again. Rows that already exist are skipped unless Update existing products is on.
               </p>
               {failed > 0 ? (
                 <ul className="import-failures">
@@ -284,7 +343,17 @@ Gold necklace,,Jewellery,necklace.png`}</pre>
   );
 }
 
-function PreviewRow({ row }: { row: ImportPreviewRow }) {
+function PreviewRow({
+  row,
+  action,
+  planError,
+}: {
+  row: ImportPreviewRow;
+  action: "create" | "update" | "skip" | null;
+  planError: string | null;
+}) {
+  const problem = row.errors.join(" ") || planError;
+  const label = problem ? problem : action === "update" ? "Update" : action === "skip" ? "Already imported" : "Create";
   return (
     <tr>
       <td>{row.line}</td>
@@ -292,7 +361,7 @@ function PreviewRow({ row }: { row: ImportPreviewRow }) {
       <td>{row.price ? row.price : "Ask for price"}</td>
       <td>{row.category || "Uncategorised"}</td>
       <td>{row.image}</td>
-      <td className={row.errors.length > 0 ? "import-error" : ""}>{row.errors.length > 0 ? row.errors.join(" ") : "Ready"}</td>
+      <td className={problem ? "import-error" : ""}>{label}</td>
     </tr>
   );
 }

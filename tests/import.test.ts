@@ -4,10 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { resetDbForTests } from "../src/lib/db.ts";
-import { previewImport, sniffImageBytes } from "../src/lib/import-csv.ts";
+import { planImportRow, previewImport, sniffImageBytes } from "../src/lib/import-csv.ts";
 import { commitImportedProducts } from "../src/lib/import-products.ts";
+import { createProduct, listProducts } from "../src/lib/products.ts";
 import { writeLocalPhoto } from "../src/lib/sqlite/files.ts";
-import { listProducts } from "../src/lib/products.ts";
 import { getWhatsAppNumber, saveWhatsAppNumber } from "../src/lib/settings.ts";
 import { askForPriceUrl, DEFAULT_WHATSAPP_NUMBER } from "../src/lib/whatsapp.ts";
 
@@ -59,6 +59,54 @@ describe("product import", { concurrency: 1 }, () => {
     ]);
     assert.equal(again[0]?.status, "skipped");
     assert.equal((await listProducts()).filter((product) => product.name === "Ankara tote").length, 1);
+  });
+
+  test("updates a matching name when that option is on, and leaves a blank price alone", async () => {
+    const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+    const { importObjectPath } = await import("../src/lib/import-csv.ts");
+    const { imagePath } = await import("../src/lib/sqlite/files.ts");
+    writeLocalPhoto("old-stallion.jpg", Buffer.from(jpeg));
+    const created = await createProduct({
+      name: "Royal Stallion",
+      priceKobo: 675000,
+      imageFile: "old-stallion.jpg",
+      categoryId: null,
+    });
+    const replacement = await importObjectPath("stallion.jpg");
+    assert.ok(replacement);
+    if (!replacement) return;
+    writeLocalPhoto(replacement, Buffer.from(jpeg));
+
+    assert.deepEqual(
+      planImportRow("royal stallion", replacement, true, [{ name: created.name, imageFile: created.imageFile }]),
+      { action: "update", error: null },
+    );
+    assert.deepEqual(
+      planImportRow("Royal Stallion", replacement, false, [{ name: created.name, imageFile: created.imageFile }]),
+      { action: "create", error: null },
+    );
+
+    const updated = await commitImportedProducts(
+      [{ name: "royal stallion", price: "7000", category: "Foodstuffs", image: "stallion.jpg" }],
+      true,
+    );
+    assert.equal(updated[0]?.status, "updated");
+    const saved = (await listProducts()).find((product) => product.name === "Royal Stallion");
+    assert.equal(saved?.priceKobo, 700000);
+    assert.equal(saved?.categoryName, "Foodstuffs");
+    assert.equal(saved?.imageFile, replacement);
+    assert.equal(imagePath("old-stallion.jpg") && fs.existsSync(imagePath("old-stallion.jpg") as string), false);
+
+    const kept = await commitImportedProducts(
+      [{ name: "Royal Stallion", price: "", category: "", image: "stallion.jpg" }],
+      true,
+    );
+    assert.equal(kept[0]?.status, "updated");
+    const still = (await listProducts()).find((product) => product.name === "Royal Stallion");
+    assert.equal(still?.priceKobo, 700000);
+    assert.equal(still?.categoryName, "Foodstuffs");
+    assert.equal(still?.imageFile, replacement);
+    assert.equal(fs.existsSync(imagePath(replacement) as string), true);
   });
 
   test("uses the default WhatsApp number until the owner saves one", async () => {

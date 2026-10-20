@@ -30,14 +30,14 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const cards = visible.map((product) => ({
     id: product.id,
     name: product.name,
-    priceLabel: product.priceLabel,
+    priceKobo: product.priceKobo,
     imageUrl: product.imageUrl,
     categoryName: product.categoryName,
     askHref: product.priceKobo === null ? askForPriceUrl(whatsapp, product.name) : null,
   }));
 
   return (
-    <main id="content" className="page">
+    <main id="content" className="page shop-page">
       <div className="wrap">
         <p className="eyebrow">ChellsHub</p>
         <h1>Shop</h1>
@@ -46,18 +46,17 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           price to message the shop on WhatsApp. Pick a category, add priced items to your cart, then leave your name
           and phone. Payment is arranged with the shop.
         </p>
-        <CategoryChips categories={categories} activeSlug={active?.slug ?? null} />
         <p className="count">{countLabel(cards.length)}</p>
         {unknown ? (
           <EmptyState
             title="That category is not in the shop"
-            detail="The link may be old. Choose All, or one of the categories above."
+            detail="The link may be old. Choose All, or one of the categories at the bottom."
             action={{ href: "/shop", label: "See everything" }}
           />
         ) : cards.length === 0 && active ? (
           <EmptyState
             title={`Nothing in ${active.name}`}
-            detail="This category has no products yet. Try All, or another category."
+            detail="This category has no products yet. Try All, or another category at the bottom."
             action={{ href: "/shop", label: "See everything" }}
           />
         ) : cards.length === 0 ? (
@@ -66,6 +65,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
           <ProductGrid products={cards} listKey={active?.slug ?? "all"} />
         )}
       </div>
+      <CategoryChips categories={categories} activeSlug={active?.slug ?? null} />
     </main>
   );
 }
