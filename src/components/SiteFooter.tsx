@@ -1,14 +1,23 @@
+import { LayoutDashboard, LogIn } from "lucide-react";
+import { Glyph } from "@/components/Glyph";
 import type { ShopAccess } from "@/lib/access";
-import { sectionHome } from "@/lib/sections";
 
 export function SiteFooter({ access }: { access: ShopAccess | null }) {
-  const href = access ? sectionHome(access.sections) : "/admin/login";
-  const label = access ? (access.kind === "owner" ? "Your products" : "Your tasks") : "Owner login";
   return (
     <footer className="site-footer">
       <div className="wrap">
         <p>ChellsHub · Prices in Nigerian naira (₦)</p>
-        <a href={href}>{label}</a>
+        {access ? (
+          <a className="nav-link" href="/admin">
+            <Glyph icon={LayoutDashboard} />
+            Dashboard
+          </a>
+        ) : (
+          <a className="nav-link" href="/admin/login">
+            <Glyph icon={LogIn} />
+            Sign in
+          </a>
+        )}
       </div>
     </footer>
   );

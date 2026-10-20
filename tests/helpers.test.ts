@@ -51,7 +51,7 @@ describe("helpers", { concurrency: 1 }, () => {
     assert.deepEqual(helperAccess?.sections, ["orders"]);
     const ordersLogin = decideGoogleLogin("ada@gmail.com", ada);
     assert.equal(ordersLogin.ok, true);
-    if (ordersLogin.ok) assert.equal(ordersLogin.redirectTo, "/admin/orders");
+    if (ordersLogin.ok) assert.equal(ordersLogin.redirectTo, "/admin");
     const ownerLogin = decideGoogleLogin("owner@gmail.com", ada);
     assert.equal(ownerLogin.ok, true);
     if (ownerLogin.ok) assert.equal(ownerLogin.redirectTo, "/admin");

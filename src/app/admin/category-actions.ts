@@ -10,6 +10,8 @@ function refreshShop(): void {
   revalidatePath("/");
   revalidatePath("/shop");
   revalidatePath("/admin");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/categories");
 }
 
 export async function addCategory(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

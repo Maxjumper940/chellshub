@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, LoaderCircle, ShoppingCart } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
+import { Glyph } from "@/components/Glyph";
 import { flyToCart } from "@/components/fly-to-cart";
 
 type Phase = "idle" | "adding" | "added";
@@ -37,12 +39,16 @@ export function AddToCartButton({ productId, name }: { productId: string; name: 
     ];
   }
 
-  const label = phase === "adding" ? "Adding…" : phase === "added" ? "✓ Added" : "Add to cart";
+  const label = phase === "adding" ? "Adding…" : phase === "added" ? "Added" : "Add to cart";
+  const icon = phase === "adding" ? LoaderCircle : phase === "added" ? Check : ShoppingCart;
 
   return (
     <button type="button" className={phase === "added" ? "button button-added" : "button"} onClick={onClick}>
       <span className="sr-only">{phase === "idle" ? `Add ${name} to cart` : `${name} added to cart`}</span>
-      <span aria-hidden="true">{label}</span>
+      <span aria-hidden="true" className="button-label">
+        <Glyph icon={icon} />
+        {label}
+      </span>
     </button>
   );
 }

@@ -6,6 +6,10 @@ const secret = "e2e-session-secret-must-be-at-least-32";
 test("a visitor cannot open the dashboard", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/admin/products");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/admin/categories");
+  await expect(page).toHaveURL(/\/admin\/login/);
   await page.goto("/admin/orders");
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.goto("/admin/helpers");
@@ -48,12 +52,16 @@ test("the owner adds, edits, and deletes a product, and categories filter the sh
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password").fill("shop-e2e-pass");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your products" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back, admin" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Revenue this week" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add a helper" })).toBeVisible();
 
+  await page.goto("/admin/categories");
   await page.getByLabel("Category name").fill("Bags");
   await page.getByRole("button", { name: "Add category" }).click();
   await expect(page.getByText("/shop?category=bags")).toBeVisible();
 
+  await page.goto("/admin/products");
   await page.locator("input[type=file]").last().setInputFiles({
     name: "tote.png",
     mimeType: "image/png",
@@ -82,7 +90,7 @@ test("the owner adds, edits, and deletes a product, and categories filter the sh
   await page.goto("/shop?category=missing");
   await expect(page.getByRole("heading", { name: "That category is not in the shop" })).toBeVisible();
 
-  await page.goto("/admin");
+  await page.goto("/admin/products");
   const product = page.locator(".shelf-item", { hasText: "Market tote, large" });
   page.once("dialog", (dialog) => dialog.accept());
   await product.getByRole("button", { name: "Delete" }).click();
@@ -97,7 +105,7 @@ test("a helper with products access cannot open orders or helpers", async ({ pag
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password").fill("shop-e2e-pass");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your products" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back, admin" })).toBeVisible();
   await page.goto("/admin/helpers");
   await page.getByLabel("Gmail address").fill("ada.helper@gmail.com");
   await page.getByLabel("Name", { exact: true }).fill("Ada");
@@ -128,9 +136,12 @@ test("a helper with products access cannot open orders or helpers", async ({ pag
   ]);
 
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Your products" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back, Ada" })).toBeVisible();
+  await expect(page.locator(".console-tabs").getByRole("link", { name: "Products" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Orders" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Helpers" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Revenue this week" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add a helper" })).toHaveCount(0);
   await page.goto("/admin/orders");
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/helpers");

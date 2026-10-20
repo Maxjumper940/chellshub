@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     "/shop": ["./seed/**/*"],
     "/cart": ["./seed/**/*"],
     "/admin": ["./seed/**/*"],
+    "/admin/products": ["./seed/**/*"],
+    "/admin/categories": ["./seed/**/*"],
     "/admin/orders": ["./seed/**/*"],
     "/admin/helpers": ["./seed/**/*"],
   },
