@@ -75,5 +75,8 @@ describe("Google owner login", { concurrency: 1 }, () => {
     const message = googleErrorMessage("google_denied");
     assert.ok(message);
     assert.doesNotMatch(message, /@/);
+    const paused = googleErrorMessage("google_paused");
+    assert.ok(paused);
+    assert.doesNotMatch(paused, /@/);
   });
 });

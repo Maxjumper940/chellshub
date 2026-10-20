@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { isUuid, parseCustomerName, parseNotes, parsePhone, parseProductName } from "../src/lib/validate.ts";
+import {
+  isUuid,
+  parseCustomerName,
+  parseEmailAddress,
+  parseHelperName,
+  parseNotes,
+  parsePhone,
+  parseProductName,
+} from "../src/lib/validate.ts";
 
 describe("product names", () => {
   test("trims and keeps a normal name", () => {
@@ -23,6 +31,15 @@ describe("product names", () => {
     assert.equal(parseNotes("Gate 2\nCall on arrival"), "Gate 2\nCall on arrival");
     assert.equal(parseNotes("x".repeat(401)), null);
     assert.equal(parseNotes("bad\u0000note"), null);
+  });
+
+  test("accepts a helper email and an optional name", () => {
+    assert.equal(parseEmailAddress(" Ada@Gmail.com "), "ada@gmail.com");
+    assert.equal(parseEmailAddress("not-an-email"), null);
+    assert.equal(parseEmailAddress("a b@gmail.com"), null);
+    assert.equal(parseHelperName("  Ada   Shop "), "Ada Shop");
+    assert.equal(parseHelperName(""), "");
+    assert.equal(parseHelperName("a".repeat(81)), null);
   });
 
   test("checks ids", () => {

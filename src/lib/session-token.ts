@@ -51,7 +51,11 @@ export async function signSession(usernameOrClaims: string | SessionUser): Promi
     .sign(key);
 }
 
-export async function readSession(token: string | undefined): Promise<SessionUser | null> {
+type VerifiedSession =
+  | { kind: "password"; username: string; version: string }
+  | { kind: "google"; username: string; email: string };
+
+async function verifySession(token: string | undefined): Promise<VerifiedSession | null> {
   if (!token) return null;
   const key = secretKey();
   if (!key) return null;
@@ -61,19 +65,43 @@ export async function readSession(token: string | undefined): Promise<SessionUse
     if (typeof payload.username !== "string" || payload.username.length === 0) return null;
 
     if (payload.provider === "password") {
-      if (payload.v !== passwordVersion()) return null;
-      return { username: payload.username, provider: "password" };
+      return {
+        kind: "password",
+        username: payload.username,
+        version: typeof payload.v === "string" ? payload.v : "",
+      };
     }
 
     if (payload.provider === "google") {
       if (typeof payload.email !== "string") return null;
       const email = payload.email.trim().toLowerCase();
-      if (!isAdminGoogleEmail(email)) return null;
-      return { username: payload.username, provider: "google", email };
+      if (!email.includes("@")) return null;
+      return { kind: "google", username: payload.username, email };
     }
 
     return null;
   } catch {
     return null;
   }
+}
+
+export async function readSession(token: string | undefined): Promise<SessionUser | null> {
+  const verified = await verifySession(token);
+  if (!verified) return null;
+
+  if (verified.kind === "password") {
+    if (verified.version !== passwordVersion()) return null;
+    return { username: verified.username, provider: "password" };
+  }
+
+  if (!isAdminGoogleEmail(verified.email)) return null;
+  return { username: verified.username, provider: "google", email: verified.email };
+}
+
+export async function readGoogleIdentity(
+  token: string | undefined,
+): Promise<{ username: string; email: string } | null> {
+  const verified = await verifySession(token);
+  if (!verified || verified.kind !== "google") return null;
+  return { username: verified.username, email: verified.email };
 }

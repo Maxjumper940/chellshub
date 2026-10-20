@@ -1,9 +1,14 @@
-export function SiteFooter({ owner }: { owner: boolean }) {
+import type { ShopAccess } from "@/lib/access";
+import { sectionHome } from "@/lib/sections";
+
+export function SiteFooter({ access }: { access: ShopAccess | null }) {
+  const href = access ? sectionHome(access.sections) : "/admin/login";
+  const label = access ? (access.kind === "owner" ? "Your products" : "Your tasks") : "Owner login";
   return (
     <footer className="site-footer">
       <div className="wrap">
         <p>ChellsHub · Prices in Nigerian naira (₦)</p>
-        {owner ? <a href="/admin">Your products</a> : <a href="/admin/login">Owner login</a>}
+        <a href={href}>{label}</a>
       </div>
     </footer>
   );

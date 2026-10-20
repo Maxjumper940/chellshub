@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     "/cart": ["./seed/**/*"],
     "/admin": ["./seed/**/*"],
     "/admin/orders": ["./seed/**/*"],
+    "/admin/helpers": ["./seed/**/*"],
   },
   async headers() {
     return [

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/action-result";
-import { clearSession, createSession, getSession } from "@/lib/auth";
+import { clearSession, createSession, denyUnless } from "@/lib/auth";
 import { deleteStoredImage, storePhoto } from "@/lib/images";
 import { nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
@@ -81,8 +81,8 @@ export async function logout(): Promise<void> {
 }
 
 export async function saveProduct(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, message: "Please sign in again." };
+  const denied = await denyUnless("products");
+  if (denied) return denied;
 
   const id = String(formData.get("id") ?? "").trim();
   const name = parseProductName(String(formData.get("name") ?? ""));
@@ -136,8 +136,8 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
 }
 
 export async function deleteProduct(id: string): Promise<ActionResult> {
-  const session = await getSession();
-  if (!session) return { ok: false, message: "Please sign in again." };
+  const denied = await denyUnless("products");
+  if (denied) return denied;
   if (!isUuid(id)) return { ok: false, message: "That product could not be found." };
 
   try {

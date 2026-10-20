@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/LoginForm";
+import { getAccess } from "@/lib/auth";
 import { googleErrorMessage, googleSetup } from "@/lib/google";
 import { authConfigError } from "@/lib/password";
+import { sectionHome } from "@/lib/sections";
 import { hasSessionSecret } from "@/lib/session-token";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +37,9 @@ function GoogleMark() {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const access = await getAccess();
+  if (access) redirect(sectionHome(access.sections));
+
   const params = await searchParams;
   const google = googleSetup();
   const secretReady = hasSessionSecret();
@@ -66,7 +72,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </a>
         <p className="eyebrow">Shop owner</p>
         <h1>Sign in</h1>
-        <p className="lede">Customers shop without an account. This page is only for the owner.</p>
+        <p className="lede">
+          Customers shop without an account. The owner signs in here. Helpers the owner has added use the Google button
+          too.
+        </p>
 
         {googleError ? (
           <p className="alert" role="alert">

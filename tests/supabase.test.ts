@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, test } from "node:test";
+import { SECTION_IDS } from "../src/lib/sections.ts";
 import { isStorageObjectPath, storageMode, supabasePhotoUrl } from "../src/lib/supabase/env.ts";
 
 const previous = {
@@ -65,5 +66,18 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     assert.match(sql, /grant execute on function public\.create_shop_order[\s\S]*to service_role/i);
     assert.match(sql, /product-photos/);
     assert.match(sql, /product photos are public to read/);
+  });
+
+  test("ships a helpers migration that stays private to the service role", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261020000000_helpers.sql"),
+      "utf8",
+    );
+    assert.match(sql, /create table if not exists public\.helpers/i);
+    assert.match(sql, /enable row level security/i);
+    assert.match(sql, /revoke all on table public\.helpers from anon, authenticated/i);
+    assert.match(sql, /grant all on table public\.helpers to service_role/i);
+    const allowed = SECTION_IDS.map((id) => `'${id}'`).join(", ");
+    assert.match(sql, new RegExp(allowed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   });
 });

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { updateOrderStatus } from "@/app/admin/order-actions";
 import { OwnerNav } from "@/components/OwnerNav";
-import { getSession } from "@/lib/auth";
+import { requireSection } from "@/lib/auth";
 import { ORDER_STATUSES, listOrders, type OrderStatus } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -18,17 +17,16 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export default async function OrdersPage() {
-  const session = await getSession();
-  if (!session) redirect("/admin/login");
+  const access = await requireSection("orders");
   const orders = await listOrders();
 
   return (
     <main id="content" className="page">
       <div className="narrow">
-        <p className="eyebrow">Shop owner</p>
+        <p className="eyebrow">{access.kind === "owner" ? "Shop owner" : "Helper"}</p>
         <h1>Orders</h1>
-        {session.email ? <p className="hint">Signed in as {session.email}</p> : null}
-        <OwnerNav current="orders" />
+        <p className="hint">Signed in as {access.email ?? access.username}</p>
+        <OwnerNav current="orders" sections={access.sections} showHelpers={access.kind === "owner"} />
         <p className="lede">New checkouts land here. Mark each one pending, confirmed, or done.</p>
         {orders.length === 0 ? (
           <p className="empty">No orders yet. When a customer checks out, the order shows up here.</p>

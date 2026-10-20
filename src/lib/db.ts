@@ -68,6 +68,15 @@ function ensureSchema(database: DatabaseSync): void {
       unit_price_kobo INTEGER NOT NULL CHECK (unit_price_kobo >= 0),
       quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS helpers (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL DEFAULT '',
+      sections TEXT NOT NULL DEFAULT '',
+      paused INTEGER NOT NULL DEFAULT 0 CHECK (paused IN (0, 1)),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    ) STRICT;
   `);
 }
 

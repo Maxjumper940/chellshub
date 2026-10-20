@@ -1,3 +1,18 @@
+export function parseEmailAddress(input: string): string | null {
+  const email = input.trim().toLowerCase();
+  if (email.length < 3 || email.length > 254) return null;
+  if (/[\u0000-\u001f\u007f]/.test(email)) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return email;
+}
+
+export function parseHelperName(input: string): string | null {
+  if (/[\u0000-\u001f\u007f]/.test(input)) return null;
+  const name = input.replace(/\s+/g, " ").trim();
+  if (name.length > 80) return null;
+  return name;
+}
+
 export function parseProductName(input: string): string | null {
   if (/[\u0000-\u001f\u007f]/.test(input)) return null;
   const name = input.replace(/\s+/g, " ").trim();
