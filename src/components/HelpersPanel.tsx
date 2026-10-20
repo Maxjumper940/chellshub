@@ -3,9 +3,12 @@
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addHelper, deleteHelper, pauseHelper, saveHelper } from "@/app/admin/helper-actions";
+import { EmptyState } from "@/components/EmptyState";
 import type { ActionResult } from "@/lib/action-result";
 import type { Helper } from "@/lib/helpers";
+import { NETWORK_ERROR } from "@/lib/messages";
 import { SECTIONS, type SectionId } from "@/lib/sections";
+import { parseEmailAddress, parseHelperName } from "@/lib/validate";
 
 export type HelperCard = Helper & { ownerAccount: boolean };
 
@@ -36,6 +39,7 @@ function AddHelperForm() {
   const handled = useRef<ActionResult | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [state, submit, pending] = useActionState(addHelper, null as ActionResult | null);
+  const [local, setLocal] = useState<ActionResult | null>(null);
 
   useEffect(() => {
     if (!state?.ok || handled.current === state) return;
@@ -51,16 +55,29 @@ function AddHelperForm() {
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
+        if (!parseEmailAddress(String(formData.get("email") ?? ""))) {
+          setLocal({ ok: false, message: "Type a full email address, such as ada@gmail.com." });
+          return;
+        }
+        if (parseHelperName(String(formData.get("name") ?? "")) === null) {
+          setLocal({ ok: false, message: "The name must be 80 characters or fewer." });
+          return;
+        }
+        if (formData.getAll("sections").length === 0) {
+          setLocal({ ok: false, message: "Tick at least one section." });
+          return;
+        }
+        setLocal(null);
         startTransition(() => {
-          submit(formData);
+          void Promise.resolve(submit(formData)).catch(() => setLocal({ ok: false, message: NETWORK_ERROR }));
         });
       }}
     >
       <h2>Add a helper</h2>
       <p className="hint">They sign in with Google, using this address. They only see the sections you tick.</p>
-      {state ? (
-        <p className={state.ok ? "status" : "alert"} role={state.ok ? "status" : "alert"}>
-          {state.message}
+      {local ?? state ? (
+        <p className={(local ?? state)?.ok ? "status" : "alert"} role={(local ?? state)?.ok ? "status" : "alert"}>
+          {(local ?? state)?.message}
         </p>
       ) : null}
       <label className="field">
@@ -87,6 +104,7 @@ function HelperEditor({ helper }: { helper: HelperCard }) {
   const [message, setMessage] = useState<ActionResult | null>(null);
   const [pendingExtra, startExtra] = useTransition();
   const [state, submit, pending] = useActionState(saveHelper, null as ActionResult | null);
+  const [local, setLocal] = useState<ActionResult | null>(null);
 
   useEffect(() => {
     if (!state || handled.current === state) return;
@@ -113,7 +131,7 @@ function HelperEditor({ helper }: { helper: HelperCard }) {
     });
   }
 
-  const notice = message;
+  const notice = local ?? message;
   return (
     <li className="form-card helper-card">
       <div className="order-head">
@@ -134,8 +152,17 @@ function HelperEditor({ helper }: { helper: HelperCard }) {
         onSubmit={(event) => {
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
+          if (parseHelperName(String(formData.get("name") ?? "")) === null) {
+            setLocal({ ok: false, message: "The name must be 80 characters or fewer." });
+            return;
+          }
+          if (formData.getAll("sections").length === 0) {
+            setLocal({ ok: false, message: "Tick at least one section." });
+            return;
+          }
+          setLocal(null);
           startTransition(() => {
-            submit(formData);
+            void Promise.resolve(submit(formData)).catch(() => setLocal({ ok: false, message: NETWORK_ERROR }));
           });
         }}
       >
@@ -173,7 +200,10 @@ export function HelpersPanel({ helpers }: { helpers: HelperCard[] }) {
       <section className="shelf-admin" aria-labelledby="helpers-heading">
         <h2 id="helpers-heading">Helpers</h2>
         {helpers.length === 0 ? (
-          <p className="empty">No helpers yet. Add a Gmail address above and tick what they may open.</p>
+          <EmptyState
+            title="No helpers yet"
+            detail="Add a Gmail address above and tick what they may open. They sign in with Google."
+          />
         ) : (
           <ul className="helper-list">
             {helpers.map((helper) => (

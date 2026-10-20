@@ -13,6 +13,7 @@ function mapProduct(row: Record<string, unknown>): Product {
     throw new Error("A product price could not be read.");
   }
   const imageFile = text(row.image_file);
+  const categoryId = text(row.category_id);
   return {
     id: text(row.id),
     name: text(row.name),
@@ -22,20 +23,30 @@ function mapProduct(row: Record<string, unknown>): Product {
     imageFile,
     imageUrl: `/media/${imageFile}`,
     isSample: row.is_sample === 1,
+    categoryId: categoryId || null,
+    categoryName: text(row.category_name) || null,
+    categorySlug: text(row.category_slug) || null,
     createdAt: text(row.created_at),
     updatedAt: text(row.updated_at),
   };
 }
 
+const PRODUCT_SELECT = `
+  SELECT p.id, p.name, p.price_kobo, p.image_file, p.is_sample, p.created_at, p.updated_at, p.category_id,
+         c.name AS category_name, c.slug AS category_slug
+  FROM products p
+  LEFT JOIN categories c ON c.id = p.category_id
+`;
+
 export function listProducts(): Product[] {
   const rows = getDb()
-    .prepare("SELECT * FROM products ORDER BY created_at DESC, name COLLATE NOCASE ASC")
+    .prepare(`${PRODUCT_SELECT} ORDER BY p.created_at DESC, p.name COLLATE NOCASE ASC`)
     .all();
   return rows.map(mapProduct);
 }
 
 export function getProduct(id: string): Product | null {
-  const row = getDb().prepare("SELECT * FROM products WHERE id = ?").get(id);
+  const row = getDb().prepare(`${PRODUCT_SELECT} WHERE p.id = ?`).get(id);
   return row ? mapProduct(row) : null;
 }
 
@@ -46,15 +57,20 @@ function imageStillUsed(fileName: string, exceptId = ""): boolean {
   return Boolean(row);
 }
 
-export function createProduct(input: { name: string; priceKobo: number; imageFile: string }): Product {
+export function createProduct(input: {
+  name: string;
+  priceKobo: number;
+  imageFile: string;
+  categoryId?: string | null;
+}): Product {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   getDb()
     .prepare(
-      `INSERT INTO products (id, name, price_kobo, image_file, is_sample, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 0, ?, ?)`,
+      `INSERT INTO products (id, name, price_kobo, image_file, is_sample, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
     )
-    .run(id, input.name, input.priceKobo, input.imageFile, now, now);
+    .run(id, input.name, input.priceKobo, input.imageFile, input.categoryId ?? null, now, now);
   const product = getProduct(id);
   if (!product) throw new Error("Product was not saved.");
   return product;
@@ -62,19 +78,20 @@ export function createProduct(input: { name: string; priceKobo: number; imageFil
 
 export function updateProduct(
   id: string,
-  input: { name: string; priceKobo: number; imageFile?: string },
+  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
 ): Product | null {
   const existing = getProduct(id);
   if (!existing) return null;
 
   const imageFile = input.imageFile ?? existing.imageFile;
+  const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
   getDb()
     .prepare(
       `UPDATE products
-       SET name = ?, price_kobo = ?, image_file = ?, updated_at = ?
+       SET name = ?, price_kobo = ?, image_file = ?, category_id = ?, updated_at = ?
        WHERE id = ?`,
     )
-    .run(input.name, input.priceKobo, imageFile, new Date().toISOString(), id);
+    .run(input.name, input.priceKobo, imageFile, categoryId, new Date().toISOString(), id);
 
   if (input.imageFile && input.imageFile !== existing.imageFile && !imageStillUsed(existing.imageFile)) {
     deleteLocalImage(existing.imageFile);

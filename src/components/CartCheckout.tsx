@@ -1,10 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { placeOrder, type PlaceOrderResult } from "@/app/cart/actions";
+import { EmptyState } from "@/components/EmptyState";
 import { useCart } from "@/components/CartProvider";
+import { NETWORK_ERROR } from "@/lib/messages";
 import { formatNaira } from "@/lib/money";
+import { parseCustomerName, parseNotes, parsePhone } from "@/lib/validate";
 
 export type CartProduct = {
   id: string;
@@ -18,6 +21,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
   const router = useRouter();
   const { ready, lines, setQuantity, remove, clear } = useCart();
   const [state, action, pending] = useActionState(placeOrder, null as PlaceOrderResult | null);
+  const [clientMessage, setClientMessage] = useState<string | null>(null);
   const moved = useRef(false);
   const catalog = new Map(products.map((product) => [product.id, product]));
 
@@ -29,7 +33,12 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
   }, [state, clear, router]);
 
   if (!ready) {
-    return <p className="empty">Loading your cart…</p>;
+    return (
+      <div className="skeleton-stack" aria-hidden="true">
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-card" />
+      </div>
+    );
   }
 
   if (state?.ok) {
@@ -38,12 +47,11 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
 
   if (lines.length === 0) {
     return (
-      <div className="empty-cart">
-        <p className="empty">Your cart is empty.</p>
-        <a className="button" href="/shop">
-          Browse the shop
-        </a>
-      </div>
+      <EmptyState
+        title="Your cart is empty"
+        detail="Add something from the shop. It stays on this phone until you place the order or remove it."
+        action={{ href: "/shop", label: "Browse the shop" }}
+      />
     );
   }
 
@@ -60,7 +68,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
         {rows.map(({ line, product }) => (
           <li key={line.productId} className="cart-item">
             {product ? (
-              <img className="cart-photo" src={product.imageUrl} alt="" />
+              <img className="cart-photo" src={product.imageUrl} alt="" loading="lazy" decoding="async" />
             ) : (
               <span className="cart-photo cart-photo-missing" />
             )}
@@ -111,15 +119,28 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
         onSubmit={(event) => {
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
+          if (!parseCustomerName(String(formData.get("name") ?? ""))) {
+            setClientMessage("Type your name, up to 80 characters.");
+            return;
+          }
+          if (!parsePhone(String(formData.get("phone") ?? ""))) {
+            setClientMessage("Type a phone number the shop can call, including the area code.");
+            return;
+          }
+          if (parseNotes(String(formData.get("notes") ?? "")) === null) {
+            setClientMessage("Delivery notes must be 400 characters or fewer.");
+            return;
+          }
+          setClientMessage(null);
           startTransition(() => {
-            action(formData);
+            void Promise.resolve(action(formData)).catch(() => setClientMessage(NETWORK_ERROR));
           });
         }}
       >
         <h2>Checkout</h2>
-        {state && !state.ok ? (
+        {clientMessage || (state && !state.ok) ? (
           <p className="alert" role="alert">
-            {state.message}
+            {clientMessage || state?.message}
           </p>
         ) : null}
         <input type="hidden" name="cart" value={JSON.stringify(lines)} />

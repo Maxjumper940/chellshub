@@ -118,7 +118,7 @@ h1, h2, .product-name, .brand {
   text-underline-offset: 3px;
 }
 
-.page { padding: 22px 0 56px; }
+.page { padding: 22px 0 56px; animation: page-in 0.35s ease; }
 
 .hero {
   background:
@@ -310,7 +310,8 @@ h1, h2, .product-name, .brand {
 .field > input[type="password"],
 .field > input[type="tel"],
 .field > input[type="email"],
-.field > textarea {
+.field > textarea,
+.field > select {
   width: 100%;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
@@ -345,7 +346,8 @@ h1, h2, .product-name, .brand {
 .price-field:focus-within,
 .field > input:focus-visible,
 .field > input[type="email"]:focus-visible,
-.field > textarea:focus-visible {
+.field > textarea:focus-visible,
+.field > select:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
@@ -696,11 +698,155 @@ h1, h2, .product-name, .brand {
   .product-grid { grid-template-columns: 1fr 1fr 1fr; }
 }
 
+.button, .category-chip, .google-button, .owner-nav a {
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.button:active, .category-chip:active, .google-button:active { transform: scale(0.97); }
+
+.product-card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.product-card:active { transform: scale(0.99); }
+
+.button-added { background: #1d5138; }
+
+.product-category {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.category-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 14px;
+  margin: 0 0 4px;
+}
+
+.category-chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: white;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.category-chip[aria-current="page"] {
+  background: var(--ink);
+  color: #f8f1e6;
+  border-color: transparent;
+}
+
+.category-admin {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty-state {
+  background: var(--card);
+  border: 1px dashed var(--line-strong);
+  border-radius: 22px;
+  padding: 28px 18px;
+  text-align: left;
+}
+
+.empty-state h2 {
+  margin: 0 0 8px;
+  font-size: 1.7rem;
+}
+
+.empty-state p { margin: 0 0 14px; color: var(--muted); }
+.empty-mark {
+  margin: 0 0 8px;
+  color: var(--terra);
+  font-size: 1.4rem;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(420px, calc(100% - 24px));
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f8f1e6;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.fly-photo {
+  position: fixed;
+  z-index: 50;
+  object-fit: cover;
+  border-radius: 16px;
+  pointer-events: none;
+  box-shadow: var(--shadow);
+}
+
+.cart-count.is-bump { animation: cart-bump 0.38s ease; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--paper-deep), #fffaf3, var(--paper-deep));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease infinite;
+  border-radius: 16px;
+}
+
+.skeleton-stack { display: flex; flex-direction: column; gap: 12px; }
+.skeleton-line { height: 28px; width: 46%; }
+.skeleton-title { height: 56px; width: 70%; margin-bottom: 16px; }
+.skeleton-card { height: 220px; }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes grid-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.product-grid { animation: grid-in 0.4s ease; }
+
+@keyframes cart-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
   }
-  .product-card:hover { transform: none; }
+  .product-card:hover,
+  .product-card:active,
+  .button:active,
+  .category-chip:active,
+  .google-button:active { transform: none; }
 }

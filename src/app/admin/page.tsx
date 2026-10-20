@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AdminPanel } from "@/components/AdminPanel";
+import { CategoryPanel } from "@/components/CategoryPanel";
 import { OwnerNav } from "@/components/OwnerNav";
 import { requireSection } from "@/lib/auth";
+import { listCategories } from "@/lib/categories";
 import { listProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   const access = await requireSection("products");
-  const products = await listProducts();
+  const [products, categories] = await Promise.all([listProducts(), listCategories()]);
 
   return (
     <main id="content" className="page">
@@ -22,9 +24,10 @@ export default async function AdminPage() {
         <p className="hint">Signed in as {access.email ?? access.username}</p>
         <OwnerNav current="products" sections={access.sections} showHelpers={access.kind === "owner"} />
         <p className="lede">
-          Add a photo, a name, and a price in naira. It shows on the shop page as soon as you save.
+          Add a photo, a name, and a price in naira. A category is optional. The shop updates as soon as you save.
         </p>
-        <AdminPanel products={products} />
+        <CategoryPanel categories={categories} />
+        <AdminPanel products={products} categories={categories} />
       </div>
     </main>
   );

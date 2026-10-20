@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AddToCartButton } from "@/components/AddToCartButton";
+import { EmptyState } from "@/components/EmptyState";
 
 export type ShopProduct = {
   id: string;
   name: string;
   priceLabel: string;
   imageUrl: string;
+  categoryName?: string | null;
 };
 
-export function ProductGrid({ products }: { products: ShopProduct[] }) {
+export function ProductGrid({ products, listKey = "all" }: { products: ShopProduct[]; listKey?: string }) {
   const [active, setActive] = useState<ShopProduct | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -22,13 +24,18 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
   }, [active]);
 
   if (products.length === 0) {
-    return <p className="empty">Nothing is listed yet. Please check back soon.</p>;
+    return (
+      <EmptyState
+        title="Nothing is listed yet"
+        detail="The shelf is empty for now. Please check back soon."
+      />
+    );
   }
 
   return (
     <>
-      <ul className="product-grid">
-        {products.map((product) => (
+      <ul className="product-grid" key={listKey}>
+        {products.map((product, index) => (
           <li key={product.id}>
             <article className="product-card">
               <button
@@ -38,12 +45,18 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
                 aria-label={`View ${product.name}`}
               >
                 <span className="product-photo">
-                  <img src={product.imageUrl} alt="" />
+                  <img
+                    src={product.imageUrl}
+                    alt=""
+                    loading={index < 2 ? "eager" : "lazy"}
+                    decoding="async"
+                  />
                 </span>
               </button>
               <div className="product-body">
                 <p className="product-name">{product.name}</p>
                 <p className="product-price">{product.priceLabel}</p>
+                {product.categoryName ? <p className="product-category">{product.categoryName}</p> : null}
               </div>
               <div className="product-actions">
                 <AddToCartButton productId={product.id} name={product.name} />
@@ -63,7 +76,7 @@ export function ProductGrid({ products }: { products: ShopProduct[] }) {
       >
         {active ? (
           <>
-            <img src={active.imageUrl} alt={active.name} />
+            <img src={active.imageUrl} alt={active.name} decoding="async" />
             <div className="lightbox-caption">
               <p className="product-name">{active.name}</p>
               <p className="product-price">{active.priceLabel}</p>
