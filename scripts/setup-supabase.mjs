@@ -11,8 +11,11 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const file = path.join("supabase", "migrations", "20261019120000_init.sql");
-const sql = fs.readFileSync(file, "utf8");
+const dir = path.join("supabase", "migrations");
+const files = fs
+  .readdirSync(dir)
+  .filter((name) => name.endsWith(".sql"))
+  .sort();
 const local = /localhost|127\.0\.0\.1/.test(connectionString);
 const client = new pg.Client({
   connectionString,
@@ -21,9 +24,12 @@ const client = new pg.Client({
 
 await client.connect();
 try {
-  await client.query(sql);
+  for (const name of files) {
+    await client.query(fs.readFileSync(path.join(dir, name), "utf8"));
+    console.log(`Applied ${name}`);
+  }
 } finally {
   await client.end();
 }
 
-console.log("Supabase is ready: tables, order function, and the public product-photos bucket.");
+console.log("Supabase is ready: tables, helpers, order function, and the public product-photos bucket.");

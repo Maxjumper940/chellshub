@@ -1,7 +1,10 @@
 import { logout } from "@/app/admin/actions";
 import { CartLink } from "@/components/CartLink";
+import type { ShopAccess } from "@/lib/access";
+import { SECTIONS } from "@/lib/sections";
 
-export function SiteHeader({ owner }: { owner: boolean }) {
+export function SiteHeader({ access }: { access: ShopAccess | null }) {
+  const allowed = new Set<string>(access?.sections ?? []);
   return (
     <header className="site-header">
       <a className="skip-link" href="#content">
@@ -18,9 +21,15 @@ export function SiteHeader({ owner }: { owner: boolean }) {
           <a href="/">Home</a>
           <a href="/shop">Shop</a>
           <CartLink />
-          {owner ? <a href="/admin">Products</a> : null}
-          {owner ? <a href="/admin/orders">Orders</a> : null}
-          {owner ? (
+          {access
+            ? SECTIONS.filter((section) => allowed.has(section.id)).map((section) => (
+                <a key={section.id} href={section.href}>
+                  {section.label}
+                </a>
+              ))
+            : null}
+          {access?.kind === "owner" ? <a href="/admin/helpers">Helpers</a> : null}
+          {access ? (
             <form action={logout}>
               <button className="link-button" type="submit">
                 Log out

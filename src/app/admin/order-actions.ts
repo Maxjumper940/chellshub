@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getAccess } from "@/lib/auth";
+import { sectionAllowed } from "@/lib/access";
 import { isOrderStatus, setOrderStatus } from "@/lib/orders";
+import { sectionHome } from "@/lib/sections";
 import { isUuid } from "@/lib/validate";
 
 export async function updateOrderStatus(formData: FormData): Promise<void> {
-  const session = await getSession();
-  if (!session) redirect("/admin/login");
+  const access = await getAccess();
+  if (!access) redirect("/admin/login");
+  if (!sectionAllowed(access, "orders")) redirect(sectionHome(access.sections));
 
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");

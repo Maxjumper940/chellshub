@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { decideGoogleLogin } from "@/lib/access";
 import { sessionCookieOptions } from "@/lib/auth";
+import { getHelperByEmail } from "@/lib/helpers";
 import {
   OAUTH_STATE_COOKIE,
   fetchGoogleProfile,
@@ -49,14 +51,25 @@ export async function GET(request: NextRequest) {
   const profile = await fetchGoogleProfile(code, googleRedirectUri(origin));
   if (!profile) return fail(origin, "google_failed");
   if (!profile.emailVerified) return fail(origin, "google_unverified");
-  if (!isAdminGoogleEmail(profile.email)) return fail(origin, "google_denied");
+
+  let helper = null;
+  if (!isAdminGoogleEmail(profile.email)) {
+    try {
+      helper = await getHelperByEmail(profile.email);
+    } catch (error) {
+      console.error("helper lookup failed", error);
+      return fail(origin, "google_failed");
+    }
+  }
+  const decision = decideGoogleLogin(profile.email, helper);
+  if (!decision.ok) return fail(origin, decision.error);
 
   const token = await signSession({
     username: profile.email,
     provider: "google",
     email: profile.email,
   });
-  const response = NextResponse.redirect(new URL("/admin", origin));
+  const response = NextResponse.redirect(new URL(decision.redirectTo, origin));
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
   response.cookies.set(OAUTH_STATE_COOKIE, "", {
     httpOnly: true,

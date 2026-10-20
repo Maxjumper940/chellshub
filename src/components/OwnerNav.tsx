@@ -1,12 +1,27 @@
-export function OwnerNav({ current }: { current: "products" | "orders" }) {
+import { SECTIONS, type SectionId } from "@/lib/sections";
+
+export function OwnerNav({
+  current,
+  sections,
+  showHelpers,
+}: {
+  current: SectionId | "helpers";
+  sections: readonly SectionId[];
+  showHelpers: boolean;
+}) {
+  const allowed = new Set<string>(sections);
   return (
-    <nav className="owner-nav" aria-label="Owner">
-      <a href="/admin" aria-current={current === "products" ? "page" : undefined}>
-        Products
-      </a>
-      <a href="/admin/orders" aria-current={current === "orders" ? "page" : undefined}>
-        Orders
-      </a>
+    <nav className="owner-nav" aria-label="Dashboard">
+      {SECTIONS.filter((section) => allowed.has(section.id)).map((section) => (
+        <a key={section.id} href={section.href} aria-current={current === section.id ? "page" : undefined}>
+          {section.label}
+        </a>
+      ))}
+      {showHelpers ? (
+        <a href="/admin/helpers" aria-current={current === "helpers" ? "page" : undefined}>
+          Helpers
+        </a>
+      ) : null}
     </nav>
   );
 }

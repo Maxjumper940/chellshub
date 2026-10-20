@@ -6,7 +6,7 @@ import "@fontsource-variable/fraunces/wght.css";
 import { CartProvider } from "@/components/CartProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getSession } from "@/lib/auth";
+import { getAccess } from "@/lib/auth";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -26,16 +26,15 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  const owner = Boolean(session);
+  const access = await getAccess();
 
   return (
     <html lang="en">
       <body>
         <CartProvider>
-          <SiteHeader owner={owner} />
+          <SiteHeader access={access} />
           {children}
-          <SiteFooter owner={owner} />
+          <SiteFooter access={access} />
         </CartProvider>
       </body>
     </html>

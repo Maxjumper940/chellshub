@@ -19,6 +19,9 @@ The four products already on the shelf are **samples**. They are marked **Sample
 5. To change a product, tap **Edit**, change what you need, and tap **Save changes**. Leave the photo empty to keep the current one.
 6. To remove a product, tap **Delete** and confirm.
 7. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name and phone, and any delivery notes. Tap **Pending**, **Confirmed**, or **Done** to update it.
+8. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
+
+The username and password sign-in is an owner too. It can open every section, including Helpers. Addresses in `ADMIN_GOOGLE_EMAILS` are owners as well. Do not put a helper in that list. Add helpers from the Helpers page.
 
 Photos are resized before they are saved, and the original file name is not kept.
 
@@ -75,7 +78,7 @@ Open http://localhost:3000
 | `ADMIN_USERNAME` | No | Password-login name. Defaults to `admin` |
 | `GOOGLE_CLIENT_ID` | For Google login | OAuth client ID from Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | For Google login | OAuth client secret from Google Cloud |
-| `ADMIN_GOOGLE_EMAILS` | For Google login | Owner Gmail addresses, separated by commas. Anyone else is turned away |
+| `ADMIN_GOOGLE_EMAILS` | For Google login | Owner Gmail addresses, separated by commas. These people can open every section. Helpers are not listed here |
 | `GOOGLE_REDIRECT_URI` | On Vercel | Production callback, for example `https://chellshub.vercel.app/api/auth/google/callback` |
 | `SUPABASE_URL` | On Vercel | Project URL from Supabase. Looks like `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | On Vercel | Service role key. The server uses it. Never put it in the browser |
@@ -83,7 +86,7 @@ Open http://localhost:3000
 | `DATA_DIR` | Local only | SQLite folder when Supabase is not set. Defaults to `./data`. Ignored on Vercel |
 | `COOKIE_SECURE` | No | Set to `true` on a public HTTPS site. Leave unset for `npm run dev`. Vercel production already uses secure cookies |
 
-Changing `ADMIN_PASSWORD_HASH` signs out password sessions. Removing an address from `ADMIN_GOOGLE_EMAILS` signs that Google account out on the next page load.
+Changing `ADMIN_PASSWORD_HASH` signs out password sessions. Removing an address from `ADMIN_GOOGLE_EMAILS` signs that owner out on the next page load. Pausing a helper, removing a helper, or unticking a section does the same: it applies the next time they open a page.
 
 The Google button appears only when the client ID, the client secret, at least one owner email, and `SESSION_SECRET` are all set. If some of those are set and some are missing, the login page says Google is not finished, and the password form still works when a password hash is set.
 
@@ -93,7 +96,7 @@ This is done once by whoever is hosting the site. The shop owner only needs the 
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project, for example `ChellsHub`.
 2. Go to **APIs & Services → OAuth consent screen**. Choose **External**. Set the app name to ChellsHub and use a support email you can check. The scopes you need are the default OpenID ones: `openid`, `email`, and `profile`.
-3. While the app is in **Testing**, add the owner's Gmail under **Test users**. Google will only show the consent screen to test users until the app is published. The shop's own allow list is a second lock: even a published app only lets in addresses in `ADMIN_GOOGLE_EMAILS`.
+3. While the app is in **Testing**, add the owner's Gmail under **Test users**. Add each helper's Gmail there too, or Google will not show them the consent screen. The shop's own list is a second lock: `ADMIN_GOOGLE_EMAILS` is only the owners. Helpers are added later on the Helpers page.
 4. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**. Choose **Web application**.
 5. Under **Authorized JavaScript origins**, add `http://localhost:3000` and the public site, for example `https://chellshub.vercel.app`.
 6. Under **Authorized redirect URIs**, add the callback exactly:
@@ -107,11 +110,11 @@ GOOGLE_CLIENT_SECRET=the-client-secret
 ADMIN_GOOGLE_EMAILS=owner@gmail.com
 ```
 
-More than one owner email is fine: `owner@gmail.com, helper@gmail.com`.
+More than one owner email is fine: `owner@gmail.com, partner@gmail.com`. A helper does not go in this list.
 
 On Vercel, set `GOOGLE_REDIRECT_URI` to the production callback, such as `https://chellshub.vercel.app/api/auth/google/callback`. That must be the same address you entered in Google Cloud. Vercel sends the public `https` host, so sign-in still works if you leave `GOOGLE_REDIRECT_URI` blank and the owner opens the production site. Set it when you want Google to return to that one address even if someone opened a preview link.
 
-Customers are not signed in with Google. Only the allow-listed owner accounts can open `/admin`. A Google account that is not on the list is sent back to the login page, and the page does not repeat that email address.
+Customers are not signed in with Google. Owners in `ADMIN_GOOGLE_EMAILS`, and the password login, can open every admin page. A helper signs in with the same **Continue with Google** button and only opens the sections the owner ticked. Anyone else is sent back to the login page, and the page does not repeat that email address.
 
 ## Deploy on Vercel + Supabase
 
@@ -136,9 +139,9 @@ npm install
 npm run db:setup
 ```
 
-That runs `supabase/migrations/20261019120000_init.sql`. It creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. The website uploads photos with the service role key. Visitors only receive the public photo address.
+That runs every file in `supabase/migrations`, in order. The first file creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. `supabase/migrations/20261020000000_helpers.sql` creates the helpers table the same way. The website uploads photos and reads helpers with the service role key. Visitors only receive the public photo address.
 
-You can do the same thing without the script. Open the Supabase **SQL Editor**, paste the whole migration file, and run it.
+You can do the same thing without the script. Open the Supabase **SQL Editor**, paste each migration file, and run it. If the shop is already online and the first migration has been run, paste only `supabase/migrations/20261020000000_helpers.sql`.
 
 ### 3. Load the sample products
 
@@ -199,9 +202,10 @@ npm run build
 ## How the pieces fit
 
 - The homepage and the shop page read the same product list as the owner page.
-- The owner pages are `/admin` (products) and `/admin/orders`. Visitors are sent to `/admin/login`.
-- The owner can sign in with Google, if those env vars are set, or with the username and password. Both use the same signed cookie.
-- Google sign-in checks the email against `ADMIN_GOOGLE_EMAILS` on every request. The password is checked against a bcrypt hash. Neither secret is in the code.
+- The owner pages are `/admin` (products), `/admin/orders`, and `/admin/helpers`. Visitors are sent to `/admin/login`.
+- The owner can sign in with Google, if those env vars are set, or with the username and password. Both use the same signed cookie. A helper uses the Google button and the same kind of cookie.
+- Google owner sign-in checks the email against `ADMIN_GOOGLE_EMAILS` on every request. Helper sign-in checks the helpers table on every request, so a pause, a removal, or an unticked section applies on the next page. Sections are not stored in the cookie. The password is checked against a bcrypt hash. Neither secret is in the code.
+- A helper who opens a section they were not given is turned away by the server, even if they type the address themselves. Only an owner sees the Helpers page.
 - The login cookie is httpOnly, signed, and lasts 7 days. A wrong password is rate limited.
 - A customer's cart lives in the browser. Checkout writes an order into Supabase (or the local SQLite file) using the prices in the database at that moment, then the owner sees it under Orders.
 - The public confirmation page shows the order code only. It does not show the phone number or delivery notes.
@@ -214,12 +218,14 @@ src/app/page.tsx                 Homepage
 src/app/shop/page.tsx            Shop grid
 src/app/cart/page.tsx            Cart and checkout
 src/app/order/[code]/page.tsx    Order code after checkout
-src/app/admin/page.tsx           Owner products
-src/app/admin/orders/page.tsx    Owner orders
-src/app/admin/login/page.tsx     Owner sign-in
+src/app/admin/page.tsx           Products
+src/app/admin/orders/page.tsx    Orders
+src/app/admin/helpers/page.tsx   Helpers, owners only
+src/app/admin/login/page.tsx     Owner and helper sign-in
 src/app/api/auth/google/         Google OAuth start and callback
 src/lib/products.ts              Product list shared by the shop and the owner page
 src/lib/orders.ts                Checkout and order status
+src/lib/helpers.ts               Helper list and the sections they may open
 src/lib/supabase/                Supabase products, orders, photos, and seed
 src/lib/db.ts                    Local SQLite, used when Supabase is not configured
 supabase/migrations/             SQL to paste or run with npm run db:setup

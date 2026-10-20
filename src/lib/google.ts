@@ -55,7 +55,9 @@ export function publicOrigin(request: { url: string; headers: Headers }): string
 export function googleErrorMessage(code: string | undefined): string | null {
   switch (code) {
     case "google_denied":
-      return "That Google account is not allowed to open the owner page.";
+      return "That Google account cannot open the shop tools.";
+    case "google_paused":
+      return "That helper is paused. Ask the owner to turn them back on.";
     case "google_unverified":
       return "Google did not confirm that email address. Try a different account.";
     case "google_cancelled":
