@@ -56,6 +56,7 @@ export async function signImportUploads(
 
 export async function commitImportBatch(
   rows: ImportCommitInput[],
+  updateExisting = false,
 ): Promise<{ ok: true; results: ImportCommitResult[] } | { ok: false; message: string }> {
   const denied = await requireImportOwner();
   if (denied) return denied;
@@ -69,7 +70,7 @@ export async function commitImportBatch(
   }
 
   try {
-    const results = await commitImportedProducts(rows);
+    const results = await commitImportedProducts(rows, updateExisting === true);
     revalidatePath("/");
     revalidatePath("/shop");
     revalidatePath("/admin");

@@ -8,7 +8,15 @@ import { flyToCart } from "@/components/fly-to-cart";
 
 type Phase = "idle" | "adding" | "added";
 
-export function AddToCartButton({ productId, name }: { productId: string; name: string }) {
+export function AddToCartButton({
+  productId,
+  name,
+  variant = "text",
+}: {
+  productId: string;
+  name: string;
+  variant?: "text" | "icon";
+}) {
   const { add, notify } = useCart();
   const [phase, setPhase] = useState<Phase>("idle");
   const timers = useRef<number[]>([]);
@@ -41,10 +49,24 @@ export function AddToCartButton({ productId, name }: { productId: string; name: 
 
   const label = phase === "adding" ? "Adding…" : phase === "added" ? "Added" : "Add to cart";
   const icon = phase === "adding" ? LoaderCircle : phase === "added" ? Check : ShoppingCart;
+  const accessible = phase === "idle" ? `Add ${name} to cart` : `Added ${name} to cart`;
+
+  if (variant === "icon") {
+    return (
+      <button
+        type="button"
+        className={phase === "added" ? "cart-icon-button is-added" : "cart-icon-button"}
+        onClick={onClick}
+      >
+        <span className="sr-only">{accessible}</span>
+        <Glyph icon={icon} />
+      </button>
+    );
+  }
 
   return (
     <button type="button" className={phase === "added" ? "button button-added" : "button"} onClick={onClick}>
-      <span className="sr-only">{phase === "idle" ? `Add ${name} to cart` : `${name} added to cart`}</span>
+      <span className="sr-only">{accessible}</span>
       <span aria-hidden="true" className="button-label">
         <Glyph icon={icon} />
         {label}

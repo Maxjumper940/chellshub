@@ -21,6 +21,34 @@ export type ChosenPhoto = {
   size: number;
 };
 
+export type ImportCatalogItem = {
+  name: string;
+  imageFile: string;
+};
+
+export function planImportRow(
+  name: string,
+  objectPath: string | null,
+  updateExisting: boolean,
+  catalog: readonly ImportCatalogItem[],
+): { action: "create" | "update" | "skip"; error: string | null } {
+  const key = name.trim().toLowerCase();
+  const matches = catalog.filter((item) => item.name.trim().toLowerCase() === key);
+  if (updateExisting && matches.length > 1) {
+    return { action: "create", error: `More than one product is named ${name}.` };
+  }
+  if (updateExisting && matches.length === 1) {
+    return { action: "update", error: null };
+  }
+  if (
+    objectPath &&
+    catalog.some((item) => item.name.trim().toLowerCase() === key && item.imageFile === objectPath)
+  ) {
+    return { action: "skip", error: null };
+  }
+  return { action: "create", error: null };
+}
+
 export function importBasename(fileName: string): string {
   const parts = fileName.split(/[/\\]/);
   return (parts[parts.length - 1] ?? "").trim();

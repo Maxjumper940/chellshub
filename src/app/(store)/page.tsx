@@ -12,7 +12,7 @@ export default async function HomePage() {
   const products = listed.slice(0, 4).map((product) => ({
     id: product.id,
     name: product.name,
-    priceLabel: product.priceLabel,
+    priceKobo: product.priceKobo,
     imageUrl: product.imageUrl,
     categoryName: product.categoryName,
     askHref: product.priceKobo === null ? askForPriceUrl(whatsapp, product.name) : null,
