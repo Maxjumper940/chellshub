@@ -1,3 +1,5 @@
+import { Store } from "lucide-react";
+import { Glyph } from "@/components/Glyph";
 import { ProductGrid } from "@/components/ProductGrid";
 import { listProducts } from "@/lib/products";
 
@@ -17,6 +19,7 @@ export default async function HomePage() {
             Add what you want to the cart, and the shop will confirm your order.
           </p>
           <a className="button" href="/shop">
+            <Glyph icon={Store} />
             See the shop
           </a>
         </section>

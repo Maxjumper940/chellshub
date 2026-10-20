@@ -38,7 +38,7 @@ Customers do not need an account.
 
 The cart stays in that browser until the order is placed or the items are removed. Refreshing the page keeps the cart. Another phone has its own cart.
 
-The welcome sentence on the homepage is in `src/app/page.tsx`. Changing that sentence is a code change. Products are not.
+The welcome sentence on the homepage is in `src/app/(store)/page.tsx`. Changing that sentence is a code change. Products are not.
 
 ## Run it on a computer
 
@@ -207,7 +207,7 @@ npm run e2e
 ## How the pieces fit
 
 - The homepage and the shop page read the same product list as the owner page.
-- The owner pages are `/admin` (products), `/admin/orders`, and `/admin/helpers`. Visitors are sent to `/admin/login`.
+- The owner opens `/admin`, a dashboard with the numbers for the shop. Products are at `/admin/products`, categories at `/admin/categories`, orders at `/admin/orders`, and helpers at `/admin/helpers`. Visitors are sent to `/admin/login`. A helper only sees the sections they were given. The console has a light and dark theme stored in the browser.
 - The owner can sign in with Google, if those env vars are set, or with the username and password. Both use the same signed cookie. A helper uses the Google button and the same kind of cookie.
 - Google owner sign-in checks the email against `ADMIN_GOOGLE_EMAILS` on every request. Helper sign-in checks the helpers table on every request, so a pause, a removal, or an unticked section applies on the next page. Sections are not stored in the cookie. The password is checked against a bcrypt hash. Neither secret is in the code.
 - A helper who opens a section they were not given is turned away by the server, even if they type the address themselves. Only an owner sees the Helpers page.
@@ -220,14 +220,16 @@ npm run e2e
 - Sample products are loaded once, from `seed/products.json`. `npm run seed` loads them into Supabase. They do not come back after the owner deletes them.
 
 ```text
-src/app/page.tsx                 Homepage
-src/app/shop/page.tsx            Shop grid
-src/app/cart/page.tsx            Cart and checkout
-src/app/order/[code]/page.tsx    Order code after checkout
-src/app/admin/page.tsx           Products
-src/app/admin/orders/page.tsx    Orders
-src/app/admin/helpers/page.tsx   Helpers, owners only
-src/app/admin/login/page.tsx     Owner and helper sign-in
+src/app/(store)/page.tsx            Homepage
+src/app/(store)/shop/page.tsx       Shop grid
+src/app/(store)/cart/page.tsx       Cart and checkout
+src/app/(store)/order/[code]/page.tsx  Order code after checkout
+src/app/admin/page.tsx              Dashboard
+src/app/admin/products/page.tsx     Products
+src/app/admin/categories/page.tsx   Categories
+src/app/admin/orders/page.tsx       Orders
+src/app/admin/helpers/page.tsx      Helpers, owners only
+src/app/admin/login/page.tsx        Owner and helper sign-in
 src/app/api/auth/google/         Google OAuth start and callback
 src/lib/products.ts              Product list shared by the shop and the owner page
 src/lib/orders.ts                Checkout and order status

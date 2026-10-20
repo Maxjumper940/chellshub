@@ -51,6 +51,8 @@ function refreshShop(): void {
   revalidatePath("/");
   revalidatePath("/shop");
   revalidatePath("/admin");
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/categories");
 }
 
 export async function login(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {

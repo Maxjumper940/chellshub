@@ -4,9 +4,6 @@ import "@fontsource/outfit/latin-500.css";
 import "@fontsource/outfit/latin-600.css";
 import "@fontsource-variable/fraunces/wght.css";
 import { CartProvider } from "@/components/CartProvider";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
-import { getAccess } from "@/lib/auth";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -25,17 +22,11 @@ export const viewport: Viewport = {
   themeColor: "#f6f1e7",
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const access = await getAccess();
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <CartProvider>
-          <SiteHeader access={access} />
-          {children}
-          <SiteFooter access={access} />
-        </CartProvider>
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );

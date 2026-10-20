@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import { LogIn } from "lucide-react";
 import { login } from "@/app/admin/actions";
+import { Glyph } from "@/components/Glyph";
 import type { ActionResult } from "@/lib/action-result";
 import { NETWORK_ERROR } from "@/lib/messages";
 
@@ -41,6 +43,7 @@ export function LoginForm() {
         <input name="password" type="password" autoComplete="current-password" required />
       </label>
       <button className="button" type="submit" disabled={pending}>
+        <Glyph icon={LogIn} />
         {pending ? "Signing in..." : "Sign in"}
       </button>
     </form>

@@ -2,7 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { deleteProduct, saveProduct } from "@/app/admin/actions";
+import { Glyph } from "@/components/Glyph";
 import type { ActionResult } from "@/lib/action-result";
 import type { Category } from "@/lib/categories";
 import { NETWORK_ERROR } from "@/lib/messages";
@@ -249,6 +251,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
 
         <div className="form-actions">
           <button className="button" type="submit" disabled={pending || isDeleting}>
+            <Glyph icon={editing ? Save : Plus} />
             {pending ? "Saving..." : editing ? "Save changes" : "Save product"}
           </button>
           {editing ? (
@@ -287,6 +290,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
                 </div>
                 <div className="row-actions">
                   <button type="button" className="button button-secondary" onClick={() => startEdit(product)}>
+                    <Glyph icon={Pencil} size={16} />
                     Edit
                   </button>
                   <button
@@ -295,6 +299,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
                     onClick={() => onDelete(product)}
                     disabled={isDeleting || pending}
                   >
+                    <Glyph icon={Trash2} size={16} />
                     Delete
                   </button>
                 </div>

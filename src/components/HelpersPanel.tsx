@@ -2,7 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Pause, Play, Save, UserMinus, UserPlus } from "lucide-react";
 import { addHelper, deleteHelper, pauseHelper, saveHelper } from "@/app/admin/helper-actions";
+import { Glyph } from "@/components/Glyph";
 import { EmptyState } from "@/components/EmptyState";
 import type { ActionResult } from "@/lib/action-result";
 import type { Helper } from "@/lib/helpers";
@@ -91,6 +93,7 @@ function AddHelperForm() {
       <SectionTicks selected={[]} />
       <div className="form-actions">
         <button className="button" type="submit" disabled={pending}>
+          <Glyph icon={UserPlus} />
           {pending ? "Adding..." : "Add helper"}
         </button>
       </div>
@@ -179,12 +182,15 @@ function HelperEditor({ helper }: { helper: HelperCard }) {
         <SectionTicks selected={helper.sections} />
         <div className="form-actions">
           <button className="button" type="submit" disabled={pending || pendingExtra}>
+            <Glyph icon={Save} size={16} />
             {pending ? "Saving..." : "Save"}
           </button>
           <button className="button button-secondary" type="button" onClick={onPause} disabled={pending || pendingExtra}>
+            <Glyph icon={helper.paused ? Play : Pause} size={16} />
             {helper.paused ? "Turn back on" : "Pause"}
           </button>
           <button className="button button-danger" type="button" onClick={onRemove} disabled={pending || pendingExtra}>
+            <Glyph icon={UserMinus} size={16} />
             Remove
           </button>
         </div>

@@ -2,7 +2,9 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { addCategory, removeCategory, saveCategoryName, shiftCategory } from "@/app/admin/category-actions";
+import { Glyph } from "@/components/Glyph";
 import type { ActionResult } from "@/lib/action-result";
 import type { Category } from "@/lib/categories";
 import { NETWORK_ERROR } from "@/lib/messages";
@@ -82,6 +84,7 @@ function AddCategoryForm() {
         <input name="name" type="text" maxLength={40} required placeholder="Bags" />
       </label>
       <button className="button" type="submit" disabled={pending}>
+        <Glyph icon={Plus} />
         {pending ? "Adding…" : "Add category"}
       </button>
     </form>
@@ -134,6 +137,7 @@ function CategoryRow({ category, first, last }: { category: Category; first: boo
         <p className="hint">Shop link: /shop?category={category.slug}</p>
         <div className="form-actions">
           <button className="button" type="submit" disabled={busy}>
+            <Glyph icon={Pencil} size={16} />
             {pending ? "Saving…" : "Rename"}
           </button>
           <button
@@ -150,6 +154,7 @@ function CategoryRow({ category, first, last }: { category: Category; first: boo
               });
             }}
           >
+            <Glyph icon={ChevronUp} size={16} />
             Up
           </button>
           <button
@@ -166,6 +171,7 @@ function CategoryRow({ category, first, last }: { category: Category; first: boo
               });
             }}
           >
+            <Glyph icon={ChevronDown} size={16} />
             Down
           </button>
           <button
@@ -182,6 +188,7 @@ function CategoryRow({ category, first, last }: { category: Category; first: boo
               });
             }}
           >
+            <Glyph icon={Trash2} size={16} />
             {removing ? "Deleting…" : "Delete"}
           </button>
         </div>

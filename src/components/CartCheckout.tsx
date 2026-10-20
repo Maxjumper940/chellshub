@@ -2,8 +2,10 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { placeOrder, type PlaceOrderResult } from "@/app/cart/actions";
+import { placeOrder, type PlaceOrderResult } from "@/app/(store)/cart/actions";
+import { Minus, Plus, Send, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { Glyph } from "@/components/Glyph";
 import { useCart } from "@/components/CartProvider";
 import { NETWORK_ERROR } from "@/lib/messages";
 import { formatNaira } from "@/lib/money";
@@ -82,7 +84,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
                     onClick={() => setQuantity(line.productId, line.quantity - 1)}
                     aria-label={`Decrease ${product.name}`}
                   >
-                    −
+                    <Glyph icon={Minus} size={16} />
                   </button>
                   <span>{line.quantity}</span>
                   <button
@@ -91,11 +93,12 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
                     aria-label={`Increase ${product.name}`}
                     disabled={line.quantity >= 99}
                   >
-                    +
+                    <Glyph icon={Plus} size={16} />
                   </button>
                 </div>
               ) : null}
-              <button type="button" className="link-button" onClick={() => remove(line.productId)}>
+              <button type="button" className="link-button nav-link" onClick={() => remove(line.productId)}>
+                <Glyph icon={Trash2} size={16} />
                 Remove
               </button>
               {product ? (
@@ -157,6 +160,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
           <textarea name="notes" rows={3} maxLength={400} placeholder="Landmark, gate, or when to call. Optional." />
         </label>
         <button className="button" type="submit" disabled={pending}>
+          <Glyph icon={Send} />
           {pending ? "Placing order…" : "Place order"}
         </button>
       </form>

@@ -3,7 +3,7 @@ export const SECTIONS = [
     id: "products",
     label: "Products",
     detail: "Add, edit, and delete products and categories",
-    href: "/admin",
+    href: "/admin/products",
   },
   {
     id: "orders",
@@ -58,8 +58,6 @@ export function decodeSections(value: unknown): SectionId[] {
 }
 
 export function sectionHome(sections: readonly SectionId[]): string {
-  for (const section of SECTIONS) {
-    if (sections.includes(section.id)) return section.href;
-  }
-  return "/admin/login";
+  if (sections.length === 0) return "/admin/login";
+  return "/admin";
 }

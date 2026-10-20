@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { updateOrderStatus } from "@/app/admin/order-actions";
 import { EmptyState } from "@/components/EmptyState";
-import { OwnerNav } from "@/components/OwnerNav";
 import { requireSection } from "@/lib/auth";
 import { ORDER_STATUSES, listOrders, type OrderStatus } from "@/lib/orders";
 
@@ -22,13 +21,12 @@ export default async function OrdersPage() {
   const orders = await listOrders();
 
   return (
-    <main id="content" className="page">
-      <div className="narrow">
-        <p className="eyebrow">{access.kind === "owner" ? "Shop owner" : "Helper"}</p>
-        <h1>Orders</h1>
-        <p className="hint">Signed in as {access.email ?? access.username}</p>
-        <OwnerNav current="orders" sections={access.sections} showHelpers={access.kind === "owner"} />
-        <p className="lede">New checkouts land here. Mark each one pending, confirmed, or done.</p>
+    <div className="console-page console-narrow">
+      <h1>Orders</h1>
+      <p className="console-sub">
+        Signed in as {access.email ?? access.username}. New checkouts land here. Mark each one pending, confirmed, or
+        done.
+      </p>
         {orders.length === 0 ? (
           <EmptyState
             title="No orders yet"
@@ -83,7 +81,6 @@ export default async function OrdersPage() {
             ))}
           </ul>
         )}
-      </div>
-    </main>
+    </div>
   );
 }
