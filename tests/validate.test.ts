@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   isUuid,
+  parseCategoryName,
   parseCustomerName,
   parseEmailAddress,
   parseHelperName,
@@ -31,6 +32,12 @@ describe("product names", () => {
     assert.equal(parseNotes("Gate 2\nCall on arrival"), "Gate 2\nCall on arrival");
     assert.equal(parseNotes("x".repeat(401)), null);
     assert.equal(parseNotes("bad\u0000note"), null);
+  });
+
+  test("accepts a category name", () => {
+    assert.equal(parseCategoryName("  Bags  "), "Bags");
+    assert.equal(parseCategoryName(""), null);
+    assert.equal(parseCategoryName("a".repeat(41)), null);
   });
 
   test("accepts a helper email and an optional name", () => {

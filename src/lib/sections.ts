@@ -2,7 +2,7 @@ export const SECTIONS = [
   {
     id: "products",
     label: "Products",
-    detail: "Add, edit, and delete products",
+    detail: "Add, edit, and delete products and categories",
     href: "/admin",
   },
   {

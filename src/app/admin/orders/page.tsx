@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { updateOrderStatus } from "@/app/admin/order-actions";
+import { EmptyState } from "@/components/EmptyState";
 import { OwnerNav } from "@/components/OwnerNav";
 import { requireSection } from "@/lib/auth";
 import { ORDER_STATUSES, listOrders, type OrderStatus } from "@/lib/orders";
@@ -29,7 +30,10 @@ export default async function OrdersPage() {
         <OwnerNav current="orders" sections={access.sections} showHelpers={access.kind === "owner"} />
         <p className="lede">New checkouts land here. Mark each one pending, confirmed, or done.</p>
         {orders.length === 0 ? (
-          <p className="empty">No orders yet. When a customer checks out, the order shows up here.</p>
+          <EmptyState
+            title="No orders yet"
+            detail="When a customer checks out, the order shows up here with their name, phone, and the total in naira."
+          />
         ) : (
           <ul className="order-list">
             {orders.map((order) => (

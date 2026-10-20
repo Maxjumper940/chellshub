@@ -13,6 +13,13 @@ export function parseHelperName(input: string): string | null {
   return name;
 }
 
+export function parseCategoryName(input: string): string | null {
+  if (/[\u0000-\u001f\u007f]/.test(input)) return null;
+  const name = input.replace(/\s+/g, " ").trim();
+  if (name.length < 1 || name.length > 40) return null;
+  return name;
+}
+
 export function parseProductName(input: string): string | null {
   if (/[\u0000-\u001f\u007f]/.test(input)) return null;
   const name = input.replace(/\s+/g, " ").trim();

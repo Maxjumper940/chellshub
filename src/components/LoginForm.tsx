@@ -1,11 +1,13 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { login } from "@/app/admin/actions";
 import type { ActionResult } from "@/lib/action-result";
+import { NETWORK_ERROR } from "@/lib/messages";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, null as ActionResult | null);
+  const [local, setLocal] = useState<string | null>(null);
 
   return (
     <form
@@ -13,14 +15,21 @@ export function LoginForm() {
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
+        const username = String(formData.get("username") ?? "").trim();
+        const password = String(formData.get("password") ?? "");
+        if (!username || !password) {
+          setLocal("Type the username and password.");
+          return;
+        }
+        setLocal(null);
         startTransition(() => {
-          action(formData);
+          void Promise.resolve(action(formData)).catch(() => setLocal(NETWORK_ERROR));
         });
       }}
     >
-      {state && !state.ok ? (
+      {local || (state && !state.ok) ? (
         <p className="alert" role="alert">
-          {state.message}
+          {local || state?.message}
         </p>
       ) : null}
       <label className="field">

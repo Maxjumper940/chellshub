@@ -18,8 +18,17 @@ function asInt(value: unknown): number {
   throw new Error("A product price could not be read.");
 }
 
+function embeddedCategory(row: Record<string, unknown>): { name: string | null; slug: string | null } {
+  const embedded = row.categories;
+  if (!embedded || typeof embedded !== "object" || Array.isArray(embedded)) return { name: null, slug: null };
+  const record = embedded as Record<string, unknown>;
+  return { name: text(record.name) || null, slug: text(record.slug) || null };
+}
+
 function mapProduct(row: Record<string, unknown>): Product {
   const imageFile = text(row.image_file);
+  const category = embeddedCategory(row);
+  const categoryId = text(row.category_id);
   return {
     id: text(row.id),
     name: text(row.name),
@@ -29,6 +38,9 @@ function mapProduct(row: Record<string, unknown>): Product {
     imageFile,
     imageUrl: supabasePhotoUrl(imageFile),
     isSample: row.is_sample === true || row.is_sample === 1,
+    categoryId: categoryId || null,
+    categoryName: category.name,
+    categorySlug: category.slug,
     createdAt: text(row.created_at),
     updatedAt: text(row.updated_at),
   };
@@ -38,7 +50,7 @@ export async function listProducts(): Promise<Product[]> {
   await seedSupabase();
   const { data, error } = await supabaseAdmin()
     .from("products")
-    .select("*")
+    .select("*, categories(name, slug)")
     .order("created_at", { ascending: false })
     .order("name", { ascending: true });
   if (error) throw new Error(error.message);
@@ -46,7 +58,11 @@ export async function listProducts(): Promise<Product[]> {
 }
 
 export async function getProduct(id: string): Promise<Product | null> {
-  const { data, error } = await supabaseAdmin().from("products").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabaseAdmin()
+    .from("products")
+    .select("*, categories(name, slug)")
+    .eq("id", id)
+    .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? mapProduct(data as Record<string, unknown>) : null;
 }
@@ -68,6 +84,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
     price_kobo: input.priceKobo,
     image_file: input.imageFile,
     is_sample: false,
+    category_id: input.categoryId ?? null,
     created_at: now,
     updated_at: now,
   });
@@ -79,17 +96,19 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
 export async function updateProduct(
   id: string,
-  input: { name: string; priceKobo: number; imageFile?: string },
+  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
 ): Promise<Product | null> {
   const existing = await getProduct(id);
   if (!existing) return null;
   const imageFile = input.imageFile ?? existing.imageFile;
+  const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
   const { error } = await supabaseAdmin()
     .from("products")
     .update({
       name: input.name,
       price_kobo: input.priceKobo,
       image_file: imageFile,
+      category_id: categoryId,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

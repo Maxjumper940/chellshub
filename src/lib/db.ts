@@ -77,7 +77,22 @@ function ensureSchema(database: DatabaseSync): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS categories (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      position INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    ) STRICT;
   `);
+  const columns = database.prepare("PRAGMA table_info(products)").all();
+  const names = new Set(columns.map((column) => (typeof column.name === "string" ? column.name : "")));
+  if (!names.has("category_id")) {
+    database.exec(
+      "ALTER TABLE products ADD COLUMN category_id TEXT REFERENCES categories(id) ON DELETE SET NULL",
+    );
+  }
 }
 
 function openDatabase(): DatabaseSync {

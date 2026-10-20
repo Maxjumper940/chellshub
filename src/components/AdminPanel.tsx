@@ -4,12 +4,16 @@ import { startTransition, useActionState, useEffect, useRef, useState, useTransi
 import { useRouter } from "next/navigation";
 import { deleteProduct, saveProduct } from "@/app/admin/actions";
 import type { ActionResult } from "@/lib/action-result";
+import type { Category } from "@/lib/categories";
+import { NETWORK_ERROR } from "@/lib/messages";
+import { nairaToKobo } from "@/lib/money";
 import { preparePhoto } from "@/lib/prepare-photo";
 import type { Product } from "@/lib/products";
+import { parseProductName } from "@/lib/validate";
 
 const initialState: ActionResult | null = null;
 
-export function AdminPanel({ products }: { products: Product[] }) {
+export function AdminPanel({ products, categories }: { products: Product[]; categories: Category[] }) {
   const router = useRouter();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -21,6 +25,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
   const [formKey, setFormKey] = useState(0);
   const [hideNotice, setHideNotice] = useState(false);
   const [deleteMessage, setDeleteMessage] = useState<ActionResult | null>(null);
+  const [clientMessage, setClientMessage] = useState<ActionResult | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
   const [state, submit, pending] = useActionState(
@@ -128,10 +133,30 @@ export function AdminPanel({ products }: { products: Product[] }) {
         onSubmit={(event) => {
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
+          const name = parseProductName(String(formData.get("name") ?? ""));
+          const price = nairaToKobo(String(formData.get("price") ?? ""));
+          if (!name) {
+            setClientMessage({ ok: false, message: "Type a product name, up to 80 characters." });
+            return;
+          }
+          if (price === null) {
+            setClientMessage({ ok: false, message: "Type a price in naira, such as 1500 or 1500.50." });
+            return;
+          }
+          if (!formData.get("id") && !fileRef.current) {
+            setClientMessage({
+              ok: false,
+              message: "Add a photo. You can take one with the camera or choose one from your gallery.",
+            });
+            return;
+          }
+          setClientMessage(null);
           setHideNotice(false);
           setDeleteMessage(null);
           startTransition(() => {
-            submit(formData);
+            void Promise.resolve(submit(formData)).catch(() =>
+              setClientMessage({ ok: false, message: NETWORK_ERROR }),
+            );
           });
         }}
       >
@@ -139,9 +164,9 @@ export function AdminPanel({ products }: { products: Product[] }) {
         {editing ? <p className="hint">You are editing {editing.name}.</p> : null}
         <input type="hidden" name="id" value={editing?.id ?? ""} />
 
-        {notice ? (
-          <p className={notice.ok ? "status" : "alert"} role={notice.ok ? "status" : "alert"}>
-            {notice.message}
+        {clientMessage ?? notice ? (
+          <p className={(clientMessage ?? notice)?.ok ? "status" : "alert"} role={(clientMessage ?? notice)?.ok ? "status" : "alert"}>
+            {(clientMessage ?? notice)?.message}
           </p>
         ) : null}
 
@@ -151,7 +176,7 @@ export function AdminPanel({ products }: { products: Product[] }) {
             On a phone, Take a photo opens the camera. Choose a photo opens your gallery.
             {editing ? " Leave this empty to keep the current photo." : ""}
           </p>
-          {currentPhoto ? <img className="photo-preview" src={currentPhoto} alt="" /> : null}
+          {currentPhoto ? <img className="photo-preview" src={currentPhoto} alt="" decoding="async" /> : null}
           <div className="photo-actions">
             <button type="button" className="button button-secondary" onClick={() => cameraRef.current?.click()}>
               Take a photo
@@ -210,6 +235,18 @@ export function AdminPanel({ products }: { products: Product[] }) {
           </span>
         </label>
 
+        <label className="field">
+          Category
+          <select name="category" defaultValue={editing?.categoryId ?? ""}>
+            <option value="">Uncategorised</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <div className="form-actions">
           <button className="button" type="submit" disabled={pending || isDeleting}>
             {pending ? "Saving..." : editing ? "Save changes" : "Save product"}
@@ -241,10 +278,11 @@ export function AdminPanel({ products }: { products: Product[] }) {
           <ul className="shelf-list">
             {products.map((product) => (
               <li key={product.id} className="shelf-item">
-                <img className="thumb" src={product.imageUrl} alt="" />
+                <img className="thumb" src={product.imageUrl} alt="" loading="lazy" decoding="async" />
                 <div className="shelf-copy">
                   <p className="product-name">{product.name}</p>
                   <p className="product-price">{product.priceLabel}</p>
+                  <p className="hint">{product.categoryName ?? "Uncategorised"}</p>
                   {product.isSample ? <span className="badge">Sample</span> : null}
                 </div>
                 <div className="row-actions">

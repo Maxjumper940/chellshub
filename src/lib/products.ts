@@ -9,6 +9,9 @@ export type Product = {
   imageFile: string;
   imageUrl: string;
   isSample: boolean;
+  categoryId: string | null;
+  categoryName: string | null;
+  categorySlug: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -17,6 +20,7 @@ export type ProductInput = {
   name: string;
   priceKobo: number;
   imageFile: string;
+  categoryId?: string | null;
 };
 
 export async function listProducts(): Promise<Product[]> {
@@ -48,7 +52,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
 export async function updateProduct(
   id: string,
-  input: { name: string; priceKobo: number; imageFile?: string },
+  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
 ): Promise<Product | null> {
   if (storageMode() === "supabase") {
     const store = await import("@/lib/supabase/products");

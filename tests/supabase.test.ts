@@ -80,4 +80,17 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     const allowed = SECTION_IDS.map((id) => `'${id}'`).join(", ");
     assert.match(sql, new RegExp(allowed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   });
+
+  test("ships a categories migration that keeps the table private and leaves products in place", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261020140000_categories.sql"),
+      "utf8",
+    );
+    assert.match(sql, /create table if not exists public\.categories/i);
+    assert.match(sql, /category_id uuid references public\.categories/i);
+    assert.match(sql, /on delete set null/i);
+    assert.match(sql, /enable row level security/i);
+    assert.match(sql, /revoke all on table public\.categories from anon, authenticated/i);
+    assert.match(sql, /grant all on table public\.categories to service_role/i);
+  });
 });

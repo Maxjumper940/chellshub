@@ -9,6 +9,7 @@ import { deleteStoredImage, storePhoto } from "@/lib/images";
 import { nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
 import { createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
+import { getCategory } from "@/lib/categories";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
 import { storageMode } from "@/lib/supabase/env";
 import { isUuid, parseProductName } from "@/lib/validate";
@@ -93,6 +94,15 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     return { ok: false, message: "Type a price in naira, such as 1500 or 1500.50." };
   }
 
+  const categoryRaw = String(formData.get("category") ?? "").trim();
+  let categoryId: string | null = null;
+  if (categoryRaw) {
+    if (!isUuid(categoryRaw) || !(await getCategory(categoryRaw))) {
+      return { ok: false, message: "Choose a category from the list, or leave it as Uncategorised." };
+    }
+    categoryId = categoryRaw;
+  }
+
   const photo = formData.get("photo");
   const hasPhoto = photo instanceof File && photo.size > 0;
 
@@ -107,7 +117,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
         if ("error" in saved) return { ok: false, message: saved.error };
         imageFile = saved.file;
       }
-      const updated = await updateProduct(id, { name, priceKobo, imageFile });
+      const updated = await updateProduct(id, { name, priceKobo, imageFile, categoryId });
       if (!updated) {
         if (imageFile) await deleteStoredImage(imageFile);
         return { ok: false, message: "That product is no longer on the shelf." };
@@ -122,7 +132,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     const saved = await storePhoto(photo);
     if ("error" in saved) return { ok: false, message: saved.error };
     try {
-      await createProduct({ name, priceKobo, imageFile: saved.file });
+      await createProduct({ name, priceKobo, imageFile: saved.file, categoryId });
     } catch (error) {
       deleteStoredImage(saved.file);
       throw error;

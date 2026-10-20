@@ -18,8 +18,9 @@ The four products already on the shelf are **samples**. They are marked **Sample
 4. Open **Shop** to check it. If the shop page was already open, refresh it.
 5. To change a product, tap **Edit**, change what you need, and tap **Save changes**. Leave the photo empty to keep the current one.
 6. To remove a product, tap **Delete** and confirm.
-7. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name and phone, and any delivery notes. Tap **Pending**, **Confirmed**, or **Done** to update it.
-8. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
+7. Categories are optional. Tap **Add category**, then choose it when you add or edit a product. Leave the choice on **Uncategorised** if you do not want one. **Up** and **Down** change the order of the chips on the shop. **Rename** keeps the same shop link. **Delete** removes the category and leaves the products in the shop.
+8. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name and phone, and any delivery notes. Tap **Pending**, **Confirmed**, or **Done** to update it.
+9. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
 
 The username and password sign-in is an owner too. It can open every section, including Helpers. Addresses in `ADMIN_GOOGLE_EMAILS` are owners as well. Do not put a helper in that list. Add helpers from the Helpers page.
 
@@ -29,7 +30,7 @@ Photos are resized before they are saved, and the original file name is not kept
 
 Customers do not need an account.
 
-1. Open **Shop** and tap **Add to cart** on a product. The number on **Cart** goes up.
+1. Open **Shop**. Swipe the category chips, or stay on **All**. Tap **Add to cart** on a product. The photo flies to **Cart**, and the number goes up.
 2. Open **Cart**. Change the quantity, or tap **Remove**.
 3. The total uses the prices currently in the shop, in Nigerian naira (₦).
 4. Type a name, a phone number, and any delivery notes, then tap **Place order**.
@@ -139,9 +140,9 @@ npm install
 npm run db:setup
 ```
 
-That runs every file in `supabase/migrations`, in order. The first file creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. `supabase/migrations/20261020000000_helpers.sql` creates the helpers table the same way. The website uploads photos and reads helpers with the service role key. Visitors only receive the public photo address.
+That runs every file in `supabase/migrations`, in order. The first file creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. `supabase/migrations/20261020000000_helpers.sql` creates the helpers table the same way. `supabase/migrations/20261020140000_categories.sql` adds categories and an optional category on each product. Deleting a category does not delete its products. The website uploads photos, reads helpers, and writes categories with the service role key. Visitors only receive the public photo address.
 
-You can do the same thing without the script. Open the Supabase **SQL Editor**, paste each migration file, and run it. If the shop is already online and the first migration has been run, paste only `supabase/migrations/20261020000000_helpers.sql`.
+You can do the same thing without the script. Open the Supabase **SQL Editor**, paste each migration file, and run it. If the shop is already online, paste only the files that have not been run yet. Run the helpers file before the categories file.
 
 ### 3. Load the sample products
 
@@ -195,9 +196,13 @@ docker compose up --build
 
 ```bash
 npm test
+npm run lint
 npm run typecheck
 npm run build
+npm run e2e
 ```
+
+`npm run e2e` needs the build from the line above. It opens the shop in a phone-sized browser, adds to the cart, places an order, and checks the owner and helper pages.
 
 ## How the pieces fit
 
@@ -208,6 +213,7 @@ npm run build
 - A helper who opens a section they were not given is turned away by the server, even if they type the address themselves. Only an owner sees the Helpers page.
 - The login cookie is httpOnly, signed, and lasts 7 days. A wrong password is rate limited.
 - A customer's cart lives in the browser. Checkout writes an order into Supabase (or the local SQLite file) using the prices in the database at that moment, then the owner sees it under Orders.
+- Categories are optional. The shop address `/shop?category=bags` can be shared. Deleting a category leaves the products in the shop as Uncategorised.
 - The public confirmation page shows the order code only. It does not show the phone number or delivery notes.
 - Uploaded files must be real JPG, PNG, WEBP, or GIF images, and must be under 4 MB after the phone resizes them.
 - On Vercel, wrong password attempts are counted in Supabase so the limit still works when the server wakes up cold. On your computer, without Supabase, that count stays in memory.
