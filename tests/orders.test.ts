@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { resetDbForTests } from "../src/lib/db.ts";
-import { formatLagosTime, createOrder, listOrders, orderCodeExists, parseCartLines, setOrderStatus } from "../src/lib/orders.ts";
+import { formatLagosTime, createOrder, listOrders, markOrderPaid, orderCodeExists, parseCartLines, setOrderStatus } from "../src/lib/orders.ts";
 import { listProducts, updateProduct } from "../src/lib/products.ts";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "chellshub-orders-"));
@@ -23,6 +23,8 @@ describe("orders", { concurrency: 1 }, () => {
       customerName: "Ada",
       phone: "08031234567",
       notes: "Blue gate",
+      customerEmail: "Ada@Gmail.com",
+      paymentProvider: "paystack",
       lines: [{ productId: product.id, quantity: 2 }],
     });
     assert.equal(saved.ok, true);
@@ -37,11 +39,21 @@ describe("orders", { concurrency: 1 }, () => {
     assert.ok(order);
     assert.equal(order?.code, saved.code);
     assert.equal(order?.status, "pending");
+    assert.equal(order?.paymentStatus, "awaiting_payment");
+    assert.equal(order?.customerEmail, "ada@gmail.com");
     assert.equal(order?.phone, "08031234567");
     assert.equal(order?.items[0]?.unitPriceKobo, product.priceKobo);
     assert.equal(order?.items[0]?.quantity, 2);
     assert.equal(order?.totalKobo, product.priceKobo * 2);
 
+    assert.equal(await setOrderStatus(order.id, "confirmed"), false);
+    const paid = await markOrderPaid({
+      provider: "paystack",
+      reference: saved.code,
+      amountKobo: saved.totalKobo,
+      currency: "NGN",
+    });
+    assert.equal(paid.ok, true);
     assert.equal(await setOrderStatus(order.id, "confirmed"), true);
     assert.equal((await listOrders())[0]?.status, "confirmed");
     assert.equal(await setOrderStatus(order.id, "done"), true);
@@ -53,6 +65,8 @@ describe("orders", { concurrency: 1 }, () => {
       customerName: "Ada",
       phone: "08031234567",
       notes: "",
+      customerEmail: "ada@gmail.com",
+      paymentProvider: "paystack",
       lines: [{ productId: crypto.randomUUID(), quantity: 1 }],
     });
     assert.equal(missing.ok, false);

@@ -80,4 +80,25 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     const allowed = SECTION_IDS.map((id) => `'${id}'`).join(", ");
     assert.match(sql, new RegExp(allowed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   });
+
+  test("ships a payments migration that keeps checkout private to the service role", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261020120000_payments.sql"),
+      "utf8",
+    );
+    assert.match(sql, /add column if not exists customer_email/i);
+    assert.match(sql, /add column if not exists payment_status/i);
+    assert.match(sql, /add column if not exists receipt_sent_at/i);
+    assert.match(sql, /orders_payment_reference_idx/);
+    assert.match(sql, /create or replace function public\.create_customer_order/i);
+    assert.match(sql, /awaiting_payment/);
+    assert.match(
+      sql,
+      /revoke all on function public\.create_customer_order\(uuid, text, text, text, text, text, text, bigint, jsonb\) from anon, authenticated/i,
+    );
+    assert.match(
+      sql,
+      /grant execute on function public\.create_customer_order\(uuid, text, text, text, text, text, text, bigint, jsonb\) to service_role/i,
+    );
+  });
 });

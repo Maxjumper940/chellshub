@@ -264,6 +264,17 @@ h1, h2, .product-name, .brand {
   border-color: var(--line-strong);
 }
 
+.pay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pay-actions .button { width: 100%; }
+
+.account-email { margin: 0 0 12px; font-weight: 600; }
+
 .button-danger {
   background: transparent;
   color: #8d2f1e;

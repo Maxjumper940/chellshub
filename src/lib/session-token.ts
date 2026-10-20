@@ -2,6 +2,12 @@ import { SignJWT, jwtVerify } from "jose";
 import { isAdminGoogleEmail } from "@/lib/google";
 
 export const SESSION_COOKIE = "chellshub_session";
+export const CUSTOMER_COOKIE = "chellshub_customer";
+
+export type CustomerUser = {
+  email: string;
+  name: string;
+};
 
 export type SessionUser = {
   username: string;
@@ -104,4 +110,33 @@ export async function readGoogleIdentity(
   const verified = await verifySession(token);
   if (!verified || verified.kind !== "google") return null;
   return { username: verified.username, email: verified.email };
+}
+
+export async function signCustomerSession(user: CustomerUser): Promise<string> {
+  const key = secretKey();
+  if (!key) throw new Error("SESSION_SECRET is not set");
+  const email = user.email.trim().toLowerCase();
+  const name = user.name.replace(/\s+/g, " ").trim().slice(0, 80);
+  return new SignJWT({ role: "customer", provider: "google", email, name })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(key);
+}
+
+export async function readCustomerSession(token: string | undefined): Promise<CustomerUser | null> {
+  if (!token) return null;
+  const key = secretKey();
+  if (!key) return null;
+  try {
+    const { payload } = await jwtVerify(token, key);
+    if (payload.role !== "customer" || payload.provider !== "google") return null;
+    if (typeof payload.email !== "string") return null;
+    const email = payload.email.trim().toLowerCase();
+    if (!email.includes("@")) return null;
+    const name = typeof payload.name === "string" ? payload.name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+    return { email, name };
+  } catch {
+    return null;
+  }
 }

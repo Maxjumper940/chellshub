@@ -14,7 +14,7 @@ export default async function HomePage() {
           <h1>ChellsHub</h1>
           <p className="lede">
             Welcome. Have a look at what we have in the shop. Every item has a photo and a price in Nigerian naira.
-            Add what you want to the cart, and the shop will confirm your order.
+            Add what you want to the cart, sign in, and pay online. The shop sees the order after payment.
           </p>
           <a className="button" href="/shop">
             See the shop
