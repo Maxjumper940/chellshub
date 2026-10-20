@@ -1,8 +1,15 @@
 import { getDb } from "@/lib/db";
 import { formatNaira } from "@/lib/money";
-import { newOrderCode, type OrderLineInput, type OrderItem, type ShopOrder } from "@/lib/orders";
+import {
+  isOrderStatus,
+  newOrderCode,
+  type CreateOrderInput,
+  type OrderItem,
+  type OrderResult,
+  type ShopOrder,
+} from "@/lib/orders";
+import { isPaymentProvider, type PaymentProvider } from "@/lib/payments/assess";
 import { getProduct } from "@/lib/sqlite/products";
-import { isOrderStatus } from "@/lib/orders";
 import { isUuid } from "@/lib/validate";
 
 function text(value: unknown): string {
@@ -34,35 +41,39 @@ function itemsFor(orderId: string): OrderItem[] {
 function mapOrder(row: Record<string, unknown>): ShopOrder {
   const totalKobo = row.total_kobo;
   const status = text(row.status);
+  const paymentStatus = text(row.payment_status);
+  const provider = text(row.payment_provider);
   if (typeof totalKobo !== "number" || !isOrderStatus(status)) {
     throw new Error("An order could not be read.");
   }
+  if (paymentStatus !== "awaiting_payment" && paymentStatus !== "paid") {
+    throw new Error("An order could not be read.");
+  }
+  const paymentProvider: "" | PaymentProvider = isPaymentProvider(provider) ? provider : "";
   const id = text(row.id);
-  const createdAt = text(row.created_at);
   return {
     id,
     code: text(row.code),
     customerName: text(row.customer_name),
+    customerEmail: text(row.customer_email).toLowerCase(),
     phone: text(row.phone),
     notes: text(row.notes),
     status,
+    paymentStatus,
+    paymentProvider,
+    paymentReference: text(row.payment_reference),
     totalKobo,
     totalLabel: formatNaira(totalKobo),
-    createdAt,
+    paidAt: text(row.paid_at),
+    receiptSentAt: text(row.receipt_sent_at),
+    createdAt: text(row.created_at),
     whenLabel: "",
     items: itemsFor(id),
   };
 }
 
-export function createOrder(input: {
-  customerName: string;
-  phone: string;
-  notes: string;
-  lines: OrderLineInput[];
-}): { ok: true; code: string; totalKobo: number } | { ok: false; message: string } {
-  if (input.lines.length === 0) {
-    return { ok: false, message: "Your cart is empty." };
-  }
+export function createOrder(input: CreateOrderInput): OrderResult {
+  if (input.lines.length === 0) return { ok: false, message: "Your cart is empty." };
 
   const priced = input.lines.map((line) => {
     const product = getProduct(line.productId);
@@ -83,8 +94,10 @@ export function createOrder(input: {
 
   const database = getDb();
   const insertOrder = database.prepare(
-    `INSERT INTO orders (id, code, customer_name, phone, notes, status, total_kobo, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+    `INSERT INTO orders (
+      id, code, customer_name, phone, notes, customer_email, status, payment_status,
+      payment_provider, payment_reference, total_kobo, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 'awaiting_payment', ?, ?, ?, ?, ?)`,
   );
   const insertItem = database.prepare(
     `INSERT INTO order_items (id, order_id, product_id, product_name, unit_price_kobo, quantity)
@@ -97,7 +110,19 @@ export function createOrder(input: {
     const now = new Date().toISOString();
     database.exec("BEGIN");
     try {
-      insertOrder.run(id, code, input.customerName, input.phone, input.notes, totalKobo, now, now);
+      insertOrder.run(
+        id,
+        code,
+        input.customerName,
+        input.phone,
+        input.notes,
+        input.customerEmail.trim().toLowerCase(),
+        input.paymentProvider,
+        code,
+        totalKobo,
+        now,
+        now,
+      );
       for (const line of ready) {
         insertItem.run(
           crypto.randomUUID(),
@@ -109,7 +134,7 @@ export function createOrder(input: {
         );
       }
       database.exec("COMMIT");
-      return { ok: true, code, totalKobo };
+      return { ok: true, id, code, totalKobo };
     } catch (error) {
       database.exec("ROLLBACK");
       const message = error instanceof Error ? error.message : "";
@@ -127,16 +152,74 @@ export function listOrders(): ShopOrder[] {
   return rows.map(mapOrder);
 }
 
-export function orderCodeExists(code: string): boolean {
-  const row = getDb().prepare("SELECT code FROM orders WHERE code = ?").get(code);
-  return Boolean(row);
+export function listOrdersForEmail(email: string): ShopOrder[] {
+  const rows = getDb()
+    .prepare("SELECT * FROM orders WHERE customer_email = ? ORDER BY created_at DESC, code ASC")
+    .all(email);
+  return rows.map(mapOrder);
+}
+
+export function getOrderByCode(code: string): ShopOrder | null {
+  const row = getDb().prepare("SELECT * FROM orders WHERE code = ?").get(code);
+  return row ? mapOrder(row) : null;
 }
 
 export function setOrderStatus(id: string, status: ShopOrder["status"]): boolean {
   if (!isUuid(id)) return false;
   const now = new Date().toISOString();
   const result = getDb()
-    .prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ?")
+    .prepare("UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND payment_status = 'paid'")
     .run(status, now, id);
   return Number(result.changes) > 0;
+}
+
+export function markAwaitingPaid(reference: string, provider: PaymentProvider, amountKobo: number): ShopOrder | null {
+  const now = new Date().toISOString();
+  const result = getDb()
+    .prepare(
+      `UPDATE orders
+       SET payment_status = 'paid', paid_at = ?, updated_at = ?
+       WHERE code = ? AND payment_reference = ? AND payment_provider = ?
+         AND payment_status = 'awaiting_payment' AND total_kobo = ?`,
+    )
+    .run(now, now, reference, reference, provider, amountKobo);
+  if (Number(result.changes) < 1) return null;
+  return getOrderByCode(reference);
+}
+
+export function claimReceipt(id: string): ShopOrder | null {
+  const now = new Date().toISOString();
+  const result = getDb()
+    .prepare(
+      `UPDATE orders SET receipt_sent_at = ?, updated_at = ?
+       WHERE id = ? AND payment_status = 'paid' AND receipt_sent_at = ''`,
+    )
+    .run(now, now, id);
+  if (Number(result.changes) < 1) return null;
+  const row = getDb().prepare("SELECT * FROM orders WHERE id = ?").get(id);
+  return row ? mapOrder(row) : null;
+}
+
+export function releaseReceipt(id: string): void {
+  getDb()
+    .prepare("UPDATE orders SET receipt_sent_at = '', updated_at = ? WHERE id = ? AND payment_status = 'paid'")
+    .run(new Date().toISOString(), id);
+}
+
+export function deleteAwaitingOrder(id: string): void {
+  const database = getDb();
+  database.exec("BEGIN");
+  try {
+    const row = database.prepare("SELECT id FROM orders WHERE id = ? AND payment_status = 'awaiting_payment'").get(id);
+    if (!row) {
+      database.exec("ROLLBACK");
+      return;
+    }
+    database.prepare("DELETE FROM order_items WHERE order_id = ?").run(id);
+    database.prepare("DELETE FROM orders WHERE id = ? AND payment_status = 'awaiting_payment'").run(id);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }

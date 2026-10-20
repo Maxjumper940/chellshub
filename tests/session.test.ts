@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
-import { passwordVersion, readGoogleIdentity, readSession, signSession } from "../src/lib/session-token.ts";
+import {
+  passwordVersion,
+  readCustomerSession,
+  readGoogleIdentity,
+  readSession,
+  signCustomerSession,
+  signSession,
+} from "../src/lib/session-token.ts";
 
 const previous = {
   hash: process.env.ADMIN_PASSWORD_HASH,
@@ -68,6 +75,24 @@ describe("login session", () => {
       email: "ada@gmail.com",
     });
     assert.equal(await readGoogleIdentity(await signSession("admin")), null);
+  });
+
+  test("keeps a customer sign-in out of the admin cookie", async () => {
+    process.env.SESSION_SECRET = "s".repeat(40);
+    process.env.ADMIN_GOOGLE_EMAILS = "owner@gmail.com";
+    const customer = await signCustomerSession({ email: "Buyer@Gmail.com", name: "Ada Buyer" });
+    assert.equal(await readSession(customer), null);
+    assert.equal(await readGoogleIdentity(customer), null);
+    assert.deepEqual(await readCustomerSession(customer), { email: "buyer@gmail.com", name: "Ada Buyer" });
+
+    const admin = await signSession({
+      username: "owner@gmail.com",
+      provider: "google",
+      email: "owner@gmail.com",
+    });
+    assert.equal(await readCustomerSession(admin), null);
+    assert.ok(await readSession(admin));
+    assert.equal(await readCustomerSession(await signSession("admin")), null);
   });
 
   test("does not accept a session when the secret is too short", async () => {

@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { startTransition, useActionState } from "react";
 import { placeOrder, type PlaceOrderResult } from "@/app/cart/actions";
 import { useCart } from "@/components/CartProvider";
 import { formatNaira } from "@/lib/money";
+import type { PaymentProvider } from "@/lib/payments/assess";
 
 export type CartProduct = {
   id: string;
@@ -14,26 +14,33 @@ export type CartProduct = {
   imageUrl: string;
 };
 
-export function CartCheckout({ products }: { products: CartProduct[] }) {
-  const router = useRouter();
-  const { ready, lines, setQuantity, remove, clear } = useCart();
-  const [state, action, pending] = useActionState(placeOrder, null as PlaceOrderResult | null);
-  const moved = useRef(false);
-  const catalog = new Map(products.map((product) => [product.id, product]));
+export type CheckoutCustomer = {
+  name: string;
+  email: string;
+};
 
-  useEffect(() => {
-    if (!state?.ok || moved.current) return;
-    moved.current = true;
-    clear();
-    router.push(`/order/${state.code}`);
-  }, [state, clear, router]);
+const PROVIDER_LABEL: Record<PaymentProvider, string> = {
+  paystack: "Pay with Paystack",
+  flutterwave: "Pay with Flutterwave",
+};
+
+export function CartCheckout({
+  products,
+  customer,
+  providers,
+  googleReady,
+}: {
+  products: CartProduct[];
+  customer: CheckoutCustomer | null;
+  providers: PaymentProvider[];
+  googleReady: boolean;
+}) {
+  const { ready, lines, setQuantity, remove } = useCart();
+  const [state, action, pending] = useActionState(placeOrder, null as PlaceOrderResult | null);
+  const catalog = new Map(products.map((product) => [product.id, product]));
 
   if (!ready) {
     return <p className="empty">Loading your cart…</p>;
-  }
-
-  if (state?.ok) {
-    return <p className="empty">Order {state.code} is in. Taking you to the confirmation…</p>;
   }
 
   if (lines.length === 0) {
@@ -53,6 +60,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
   });
   const available = rows.flatMap((row) => (row.product ? [{ ...row, product: row.product }] : []));
   const totalKobo = available.reduce((sum, row) => sum + row.product.priceKobo * row.line.quantity, 0);
+  const cartReady = available.length === rows.length;
 
   return (
     <div className="cart-layout">
@@ -104,41 +112,73 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
         <span>Total</span>
         <strong>{formatNaira(totalKobo)}</strong>
       </p>
-      <p className="hint">Prices are in Nigerian naira. You do not pay on this page. The shop will contact you.</p>
+      <p className="hint">Prices are in Nigerian naira. The shop charges the prices saved on the shelf, in naira.</p>
 
-      <form
-        className="form-card"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const formData = new FormData(event.currentTarget);
-          startTransition(() => {
-            action(formData);
-          });
-        }}
-      >
-        <h2>Checkout</h2>
-        {state && !state.ok ? (
-          <p className="alert" role="alert">
-            {state.message}
-          </p>
-        ) : null}
-        <input type="hidden" name="cart" value={JSON.stringify(lines)} />
-        <label className="field">
-          Your name
-          <input name="name" type="text" autoComplete="name" required maxLength={80} />
-        </label>
-        <label className="field">
-          Phone
-          <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required placeholder="0803 000 0000" />
-        </label>
-        <label className="field">
-          Delivery notes
-          <textarea name="notes" rows={3} maxLength={400} placeholder="Landmark, gate, or when to call. Optional." />
-        </label>
-        <button className="button" type="submit" disabled={pending}>
-          {pending ? "Placing order…" : "Place order"}
-        </button>
-      </form>
+      {customer ? (
+        <form
+          className="form-card"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
+            const formData = new FormData(event.currentTarget, submitter);
+            startTransition(() => {
+              action(formData);
+            });
+          }}
+        >
+          <h2>Checkout</h2>
+          {state && !state.ok ? (
+            <p className="alert" role="alert">
+              {state.message}
+            </p>
+          ) : null}
+          <input type="hidden" name="cart" value={JSON.stringify(lines)} />
+          <p className="account-email">{customer.email}</p>
+          <label className="field">
+            Your name
+            <input name="name" type="text" autoComplete="name" required maxLength={80} defaultValue={customer.name} />
+          </label>
+          <label className="field">
+            Phone
+            <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required placeholder="0803 000 0000" />
+          </label>
+          <label className="field">
+            Delivery notes
+            <textarea name="notes" rows={3} maxLength={400} placeholder="Landmark, gate, or when to call. Optional." />
+          </label>
+          {providers.length === 0 ? (
+            <p className="notice">Online payment is not set up on this shop yet.</p>
+          ) : (
+            <div className="pay-actions">
+              {pending ? <p className="hint">Opening the payment page…</p> : null}
+              {providers.map((provider) => (
+                <button
+                  key={provider}
+                  className="button"
+                  type="submit"
+                  name="provider"
+                  value={provider}
+                  disabled={pending || !cartReady}
+                >
+                  {PROVIDER_LABEL[provider]}
+                </button>
+              ))}
+            </div>
+          )}
+        </form>
+      ) : (
+        <div className="form-card">
+          <h2>Sign in to pay</h2>
+          <p className="lede">Sign in with Google before you place an order. This does not open the shop’s admin pages.</p>
+          {googleReady ? (
+            <a className="google-button" href="/api/auth/customer/google?next=%2Fcart">
+              Continue with Google
+            </a>
+          ) : (
+            <p className="notice">The Google button is hidden until the host finishes Google sign-in.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

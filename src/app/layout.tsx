@@ -7,6 +7,7 @@ import { CartProvider } from "@/components/CartProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAccess } from "@/lib/auth";
+import { getCustomer } from "@/lib/customer-auth";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +27,13 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const access = await getAccess();
+  const [access, customer] = await Promise.all([getAccess(), getCustomer()]);
 
   return (
     <html lang="en">
       <body>
         <CartProvider>
-          <SiteHeader access={access} />
+          <SiteHeader access={access} customerEmail={customer?.email ?? null} />
           {children}
           <SiteFooter access={access} />
         </CartProvider>

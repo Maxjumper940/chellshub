@@ -1,9 +1,11 @@
 import { randomInt } from "node:crypto";
+import { assessPayment, isPaymentProvider, type ChargeCheck, type PaymentProvider } from "@/lib/payments/assess";
 import { storageMode } from "@/lib/supabase/env";
 import { formatLagosTime as formatLagosClock } from "@/lib/orders-format";
 
 export const ORDER_STATUSES = ["pending", "confirmed", "done"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export type { PaymentProvider };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -24,17 +26,36 @@ export type ShopOrder = {
   id: string;
   code: string;
   customerName: string;
+  customerEmail: string;
   phone: string;
   notes: string;
   status: OrderStatus;
+  paymentStatus: "awaiting_payment" | "paid";
+  paymentProvider: "" | PaymentProvider;
+  paymentReference: string;
   totalKobo: number;
   totalLabel: string;
+  paidAt: string;
+  receiptSentAt: string;
   createdAt: string;
   whenLabel: string;
   items: OrderItem[];
 };
 
-export type OrderResult = { ok: true; code: string; totalKobo: number } | { ok: false; message: string };
+export type CreateOrderInput = {
+  customerName: string;
+  phone: string;
+  notes: string;
+  customerEmail: string;
+  paymentProvider: PaymentProvider;
+  lines: OrderLineInput[];
+};
+
+export type OrderResult = { ok: true; id: string; code: string; totalKobo: number } | { ok: false; message: string };
+
+export type MarkPaidResult =
+  | { ok: true; order: ShopOrder; alreadyPaid: boolean }
+  | { ok: false; reason: "missing" | "reference" | "provider" | "currency" | "amount" };
 
 export function isOrderStatus(value: string): value is OrderStatus {
   return (ORDER_STATUSES as readonly string[]).includes(value);
@@ -86,44 +107,70 @@ function withWhen(order: ShopOrder): ShopOrder {
   return { ...order, whenLabel: formatLagosClock(order.createdAt) };
 }
 
-export async function createOrder(input: {
-  customerName: string;
-  phone: string;
-  notes: string;
-  lines: OrderLineInput[];
-}): Promise<OrderResult> {
-  if (storageMode() === "supabase") {
-    const store = await import("@/lib/supabase/orders");
-    return store.createOrder(input);
+async function store() {
+  if (storageMode() === "supabase") return import("@/lib/supabase/orders");
+  return import("@/lib/sqlite/orders");
+}
+
+export async function createOrder(input: CreateOrderInput): Promise<OrderResult> {
+  if (!isPaymentProvider(input.paymentProvider)) {
+    return { ok: false, message: "Choose Paystack or Flutterwave." };
   }
-  const store = await import("@/lib/sqlite/orders");
-  return store.createOrder(input);
+  const customerEmail = input.customerEmail.trim().toLowerCase();
+  if (customerEmail.length > 200 || !/^[^\s@]+@[^\s@]+$/.test(customerEmail)) {
+    return { ok: false, message: "Sign in with Google before you pay." };
+  }
+  return (await store()).createOrder({ ...input, customerEmail });
 }
 
 export async function listOrders(): Promise<ShopOrder[]> {
-  if (storageMode() === "supabase") {
-    const store = await import("@/lib/supabase/orders");
-    return (await store.listOrders()).map(withWhen);
-  }
-  const store = await import("@/lib/sqlite/orders");
-  return store.listOrders().map(withWhen);
+  return (await (await store()).listOrders()).map(withWhen);
+}
+
+export async function listOrdersForEmail(email: string): Promise<ShopOrder[]> {
+  return (await (await store()).listOrdersForEmail(email.trim().toLowerCase())).map(withWhen);
+}
+
+export async function getOrderByCode(code: string): Promise<ShopOrder | null> {
+  if (!isOrderCode(code)) return null;
+  const order = await (await store()).getOrderByCode(code);
+  return order ? withWhen(order) : null;
 }
 
 export async function orderCodeExists(code: string): Promise<boolean> {
-  if (!isOrderCode(code)) return false;
-  if (storageMode() === "supabase") {
-    const store = await import("@/lib/supabase/orders");
-    return store.orderCodeExists(code);
-  }
-  const store = await import("@/lib/sqlite/orders");
-  return store.orderCodeExists(code);
+  return (await getOrderByCode(code)) !== null;
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<boolean> {
-  if (storageMode() === "supabase") {
-    const store = await import("@/lib/supabase/orders");
-    return store.setOrderStatus(id, status);
-  }
-  const store = await import("@/lib/sqlite/orders");
-  return store.setOrderStatus(id, status);
+  return (await store()).setOrderStatus(id, status);
+}
+
+export async function deleteAwaitingOrder(id: string): Promise<void> {
+  await (await store()).deleteAwaitingOrder(id);
+}
+
+export async function markOrderPaid(charge: ChargeCheck): Promise<MarkPaidResult> {
+  const orders = await store();
+  const existing = await orders.getOrderByCode(charge.reference);
+  const decision = assessPayment(existing, charge);
+  if (!decision.ok) return decision;
+  if (!existing) return { ok: false, reason: "missing" };
+  if (decision.alreadyPaid) return { ok: true, order: withWhen(existing), alreadyPaid: true };
+
+  const updated = await orders.markAwaitingPaid(charge.reference, charge.provider, charge.amountKobo);
+  if (updated) return { ok: true, order: withWhen(updated), alreadyPaid: false };
+
+  const again = await orders.getOrderByCode(charge.reference);
+  const second = assessPayment(again, charge);
+  if (second.ok && second.alreadyPaid && again) return { ok: true, order: withWhen(again), alreadyPaid: true };
+  return { ok: false, reason: second.ok ? "missing" : second.reason };
+}
+
+export async function claimReceipt(id: string): Promise<ShopOrder | null> {
+  const order = await (await store()).claimReceipt(id);
+  return order ? withWhen(order) : null;
+}
+
+export async function releaseReceipt(id: string): Promise<void> {
+  await (await store()).releaseReceipt(id);
 }

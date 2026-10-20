@@ -74,6 +74,7 @@ export function googleErrorMessage(code: string | undefined): string | null {
 export type GoogleProfile = {
   email: string;
   emailVerified: boolean;
+  name: string;
 };
 
 export async function fetchGoogleProfile(code: string, redirectUri: string): Promise<GoogleProfile | null> {
@@ -102,10 +103,20 @@ export async function fetchGoogleProfile(code: string, redirectUri: string): Pro
   });
   if (!profileResponse.ok) return null;
 
-  const profile = (await profileResponse.json()) as { email?: unknown; email_verified?: unknown };
+  const profile = (await profileResponse.json()) as { email?: unknown; email_verified?: unknown; name?: unknown };
   if (typeof profile.email !== "string" || !profile.email.includes("@")) return null;
+  const name = typeof profile.name === "string" ? profile.name.replace(/\s+/g, " ").trim().slice(0, 80) : "";
   return {
     email: profile.email.trim().toLowerCase(),
     emailVerified: profile.email_verified === true,
+    name,
   };
+}
+
+export function customerGoogleReady(): boolean {
+  return Boolean(googleClientId() && googleClientSecret() && hasSessionSecretSafe());
+}
+
+function hasSessionSecretSafe(): boolean {
+  return clean(process.env.SESSION_SECRET).length >= 32;
 }
