@@ -91,9 +91,10 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
   const name = parseProductName(String(formData.get("name") ?? ""));
   if (!name) return { ok: false, message: "Type a product name, up to 80 characters." };
 
-  const priceKobo = nairaToKobo(String(formData.get("price") ?? ""));
-  if (priceKobo === null) {
-    return { ok: false, message: "Type a price in naira, such as 1500 or 1500.50." };
+  const unpriced = formData.get("unpriced") === "on";
+  const priceKobo = unpriced ? null : nairaToKobo(String(formData.get("price") ?? ""));
+  if (!unpriced && priceKobo === null) {
+    return { ok: false, message: "Type a price in naira, such as 1500 or 1500.50, or tick No price yet." };
   }
 
   const categoryRaw = String(formData.get("category") ?? "").trim();
@@ -143,6 +144,35 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     return { ok: true, message: "Saved. It is on the shop page now." };
   } catch (error) {
     console.error("saveProduct failed", error);
+    return { ok: false, message: "Something went wrong while saving. Please try again." };
+  }
+}
+
+export async function setProductPrice(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const denied = await denyUnless("products");
+  if (denied) return denied;
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!isUuid(id)) return { ok: false, message: "That product could not be found." };
+  const existing = await getProduct(id);
+  if (!existing) return { ok: false, message: "That product is no longer on the shelf." };
+
+  const priceKobo = nairaToKobo(String(formData.get("price") ?? ""));
+  if (priceKobo === null) {
+    return { ok: false, message: "Type a price in naira, such as 1500 or 1500.50." };
+  }
+
+  try {
+    const updated = await updateProduct(id, {
+      name: existing.name,
+      priceKobo,
+      categoryId: existing.categoryId,
+    });
+    if (!updated) return { ok: false, message: "That product is no longer on the shelf." };
+    refreshShop();
+    return { ok: true, message: `Saved. ${existing.name} now shows its price and can be added to the cart.` };
+  } catch (error) {
+    console.error("setProductPrice failed", error);
     return { ok: false, message: "Something went wrong while saving. Please try again." };
   }
 }

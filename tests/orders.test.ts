@@ -19,6 +19,8 @@ describe("orders", { concurrency: 1 }, () => {
   test("stores the shop price at checkout and lets the owner update status", async () => {
     const product = (await listProducts())[0];
     assert.ok(product);
+    assert.ok(product.priceKobo !== null);
+    if (product.priceKobo === null) return;
     const saved = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
@@ -59,5 +61,22 @@ describe("orders", { concurrency: 1 }, () => {
     assert.equal(parseCartLines("[]"), null);
     assert.equal(parseCartLines("{"), null);
     assert.equal(formatLagosTime("2026-01-15T10:30:00.000Z"), "15 Jan 2026, 11:30");
+  });
+
+  test("refuses an item that has no price yet", async () => {
+    const product = (await listProducts())[0];
+    assert.ok(product);
+    const price = product.priceKobo;
+    assert.equal(typeof price, "number");
+    await updateProduct(product.id, { name: product.name, priceKobo: null });
+    const saved = await createOrder({
+      customerName: "Ada",
+      phone: "08031234567",
+      notes: "",
+      lines: [{ productId: product.id, quantity: 1 }],
+    });
+    assert.equal(saved.ok, false);
+    if (!saved.ok) assert.match(saved.message, /no price yet/);
+    await updateProduct(product.id, { name: product.name, priceKobo: price });
   });
 });

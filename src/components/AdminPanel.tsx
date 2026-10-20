@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Save, Trash2 } from "lucide-react";
-import { deleteProduct, saveProduct } from "@/app/admin/actions";
+import { deleteProduct, saveProduct, setProductPrice } from "@/app/admin/actions";
 import { Glyph } from "@/components/Glyph";
 import type { ActionResult } from "@/lib/action-result";
 import type { Category } from "@/lib/categories";
@@ -15,7 +15,15 @@ import { parseProductName } from "@/lib/validate";
 
 const initialState: ActionResult | null = null;
 
-export function AdminPanel({ products, categories }: { products: Product[]; categories: Category[] }) {
+export function AdminPanel({
+  products,
+  categories,
+  startUnpriced = false,
+}: {
+  products: Product[];
+  categories: Category[];
+  startUnpriced?: boolean;
+}) {
   const router = useRouter();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
@@ -28,6 +36,11 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
   const [hideNotice, setHideNotice] = useState(false);
   const [deleteMessage, setDeleteMessage] = useState<ActionResult | null>(null);
   const [clientMessage, setClientMessage] = useState<ActionResult | null>(null);
+  const [askPrice, setAskPrice] = useState(false);
+  const [priceFilter, setPriceFilter] = useState<"all" | "missing">(startUnpriced ? "missing" : "all");
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [priceMessage, setPriceMessage] = useState<ActionResult | null>(null);
+  const [savingPriceId, setSavingPriceId] = useState<string | null>(null);
   const [isDeleting, startDelete] = useTransition();
 
   const [state, submit, pending] = useActionState(
@@ -91,6 +104,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
       if (current) URL.revokeObjectURL(current);
       return null;
     });
+    setAskPrice(product.priceKobo === null);
     setHideNotice(true);
     setDeleteMessage(null);
     setFormKey((key) => key + 1);
@@ -100,6 +114,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
 
   function cancelEdit() {
     setEditing(null);
+    setAskPrice(false);
     fileRef.current = null;
     setFile(null);
     setPreview((current) => {
@@ -108,6 +123,33 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
     });
     setFormKey((key) => key + 1);
     resetPhotoInputs();
+  }
+
+  function saveInlinePrice(product: Product) {
+    const price = priceDrafts[product.id] ?? "";
+    setSavingPriceId(product.id);
+    setPriceMessage(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("id", product.id);
+      formData.set("price", price);
+      try {
+        const result = await setProductPrice(null, formData);
+        setPriceMessage(result);
+        if (result.ok) {
+          setPriceDrafts((current) => {
+            const next = { ...current };
+            delete next[product.id];
+            return next;
+          });
+          router.refresh();
+        }
+      } catch {
+        setPriceMessage({ ok: false, message: NETWORK_ERROR });
+      } finally {
+        setSavingPriceId(null);
+      }
+    });
   }
 
   function onDelete(product: Product) {
@@ -123,6 +165,7 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
   }
 
   const showSamples = products.some((product) => product.isSample);
+  const visibleProducts = priceFilter === "missing" ? products.filter((product) => product.priceKobo === null) : products;
   const notice = hideNotice ? null : state;
   const currentPhoto = preview ?? (editing ? editing.imageUrl : null);
 
@@ -136,13 +179,14 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
           const name = parseProductName(String(formData.get("name") ?? ""));
+          const unpriced = formData.get("unpriced") === "on";
           const price = nairaToKobo(String(formData.get("price") ?? ""));
           if (!name) {
             setClientMessage({ ok: false, message: "Type a product name, up to 80 characters." });
             return;
           }
-          if (price === null) {
-            setClientMessage({ ok: false, message: "Type a price in naira, such as 1500 or 1500.50." });
+          if (!unpriced && price === null) {
+            setClientMessage({ ok: false, message: "Type a price in naira, such as 1500 or 1500.50, or tick No price yet." });
             return;
           }
           if (!formData.get("id") && !fileRef.current) {
@@ -221,6 +265,16 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
           <input name="name" type="text" maxLength={80} required defaultValue={editing?.name ?? ""} />
         </label>
 
+        <label className="check-row">
+          <input
+            type="checkbox"
+            name="unpriced"
+            checked={askPrice}
+            onChange={(event) => setAskPrice(event.target.checked)}
+          />
+          No price yet (Ask for price)
+        </label>
+
         <label className="field">
           Price in naira
           <span className="price-field">
@@ -231,7 +285,8 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
               inputMode="decimal"
               autoComplete="off"
               placeholder="1500"
-              required
+              required={!askPrice}
+              disabled={askPrice}
               defaultValue={editing?.priceInput ?? ""}
             />
           </span>
@@ -264,6 +319,20 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
 
       <section className="shelf-admin" aria-labelledby="shelf-heading">
         <h2 id="shelf-heading">In the shop now</h2>
+        <div className="shelf-filters">
+          <button type="button" aria-pressed={priceFilter === "all"} onClick={() => setPriceFilter("all")}>
+            All
+          </button>
+          <button type="button" aria-pressed={priceFilter === "missing"} onClick={() => setPriceFilter("missing")}>
+            No price
+            <span className="nav-badge">{products.filter((product) => product.priceKobo === null).length}</span>
+          </button>
+        </div>
+        {priceMessage ? (
+          <p className={priceMessage.ok ? "status" : "alert"} role={priceMessage.ok ? "status" : "alert"}>
+            {priceMessage.message}
+          </p>
+        ) : null}
         {showSamples ? (
           <p className="notice">
             The products marked Sample are examples so the pages are not empty. Delete them when you no longer want
@@ -277,16 +346,49 @@ export function AdminPanel({ products, categories }: { products: Product[]; cate
         ) : null}
         {products.length === 0 ? (
           <p className="empty">You have no products yet. Add your first one above. It will show on the shop page right away.</p>
+        ) : visibleProducts.length === 0 ? (
+          <p className="empty">Every product has a price. Choose All to see the full list.</p>
         ) : (
           <ul className="shelf-list">
-            {products.map((product) => (
+            {visibleProducts.map((product) => (
               <li key={product.id} className="shelf-item">
                 <img className="thumb" src={product.imageUrl} alt="" loading="lazy" decoding="async" />
                 <div className="shelf-copy">
                   <p className="product-name">{product.name}</p>
                   <p className="product-price">{product.priceLabel}</p>
                   <p className="hint">{product.categoryName ?? "Uncategorised"}</p>
+                  {product.priceKobo === null ? <span className="badge badge-alert">No price</span> : null}
                   {product.isSample ? <span className="badge">Sample</span> : null}
+                  {product.priceKobo === null ? (
+                    <form
+                      className="price-inline"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        saveInlinePrice(product);
+                      }}
+                    >
+                      <label>
+                        <span className="sr-only">Price in naira for {product.name}</span>
+                        <span className="price-field">
+                          <span aria-hidden="true">₦</span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            placeholder="1500"
+                            value={priceDrafts[product.id] ?? ""}
+                            onChange={(event) =>
+                              setPriceDrafts((current) => ({ ...current, [product.id]: event.target.value }))
+                            }
+                          />
+                        </span>
+                      </label>
+                      <button className="button" type="submit" disabled={savingPriceId === product.id}>
+                        <Glyph icon={Save} size={16} />
+                        {savingPriceId === product.id ? "Saving..." : "Save price"}
+                      </button>
+                    </form>
+                  ) : null}
                 </div>
                 <div className="row-actions">
                   <button type="button" className="button button-secondary" onClick={() => startEdit(product)}>

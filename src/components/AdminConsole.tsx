@@ -4,10 +4,12 @@ import { useLayoutEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   ClipboardList,
+  FileUp,
   LayoutDashboard,
   LogOut,
   Moon,
   Package,
+  Settings,
   Sun,
   Tags,
   Users,
@@ -28,8 +30,10 @@ const ICONS: Record<ConsoleItemId, LucideIcon> = {
   dashboard: LayoutDashboard,
   products: Package,
   categories: Tags,
+  import: FileUp,
   orders: ClipboardList,
   helpers: Users,
+  settings: Settings,
 };
 
 export function AdminConsole({

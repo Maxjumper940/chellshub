@@ -4,6 +4,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { ProductGrid } from "@/components/ProductGrid";
 import { listCategories } from "@/lib/categories";
 import { listProducts } from "@/lib/products";
+import { getWhatsAppNumber } from "@/lib/settings";
+import { askForPriceUrl } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +23,7 @@ function countLabel(count: number): string {
 export default async function ShopPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const params = await searchParams;
   const requested = (params.category ?? "").trim().toLowerCase();
-  const [products, categories] = await Promise.all([listProducts(), listCategories()]);
+  const [products, categories, whatsapp] = await Promise.all([listProducts(), listCategories(), getWhatsAppNumber()]);
   const active = requested && requested !== "all" ? categories.find((category) => category.slug === requested) ?? null : null;
   const unknown = Boolean(requested && requested !== "all" && !active);
   const visible = active ? products.filter((product) => product.categoryId === active.id) : unknown ? [] : products;
@@ -31,6 +33,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     priceLabel: product.priceLabel,
     imageUrl: product.imageUrl,
     categoryName: product.categoryName,
+    askHref: product.priceKobo === null ? askForPriceUrl(whatsapp, product.name) : null,
   }));
 
   return (
@@ -39,8 +42,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         <p className="eyebrow">ChellsHub</p>
         <h1>Shop</h1>
         <p className="lede">
-          Everything currently for sale. Prices are in Nigerian naira (₦). Pick a category, add items to your cart, then
-          leave your name and phone. Payment is arranged with the shop.
+          Everything currently for sale. Prices are in Nigerian naira (₦). If a price is not listed yet, tap Ask for
+          price to message the shop on WhatsApp. Pick a category, add priced items to your cart, then leave your name
+          and phone. Payment is arranged with the shop.
         </p>
         <CategoryChips categories={categories} activeSlug={active?.slug ?? null} />
         <p className="count">{countLabel(cards.length)}</p>

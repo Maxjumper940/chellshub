@@ -20,6 +20,7 @@ describe("admin dashboard", () => {
     const owner = { kind: "owner" as const, sections: ["products", "orders"] as const };
     assert.deepEqual(dashboardCards(owner), [
       "products",
+      "needsPrice",
       "categories",
       "ordersToday",
       "pending",
@@ -27,18 +28,18 @@ describe("admin dashboard", () => {
       "revenue",
       "helpers",
     ]);
-    assert.deepEqual(dashboardActions(owner), ["addProduct", "viewOrders", "addCategory", "addHelper"]);
+    assert.deepEqual(dashboardActions(owner), ["addProduct", "setPrices", "viewOrders", "addCategory", "addHelper"]);
     assert.deepEqual(dashboardPanels(owner), ["orders", "products"]);
     assert.deepEqual(
       consoleItems(owner).map((item) => item.label),
-      ["Dashboard", "Products", "Categories", "Orders", "Helpers"],
+      ["Dashboard", "Products", "Categories", "Import", "Orders", "Helpers", "Settings"],
     );
   });
 
   test("hides orders and helpers from a products helper", () => {
     const helper = { kind: "helper" as const, sections: ["products"] as const };
-    assert.deepEqual(dashboardCards(helper), ["products", "categories"]);
-    assert.deepEqual(dashboardActions(helper), ["addProduct", "addCategory"]);
+    assert.deepEqual(dashboardCards(helper), ["products", "needsPrice", "categories"]);
+    assert.deepEqual(dashboardActions(helper), ["addProduct", "setPrices", "addCategory"]);
     assert.deepEqual(dashboardPanels(helper), ["products"]);
     assert.deepEqual(
       consoleItems(helper).map((item) => item.id),

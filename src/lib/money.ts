@@ -19,6 +19,13 @@ export function koboToInput(kobo: number): string {
   return `${whole}.${String(frac).padStart(2, "0")}`;
 }
 
+export const ASK_PRICE_LABEL = "Ask for price";
+
+export function describePrice(priceKobo: number | null): { priceLabel: string; priceInput: string } {
+  if (priceKobo === null) return { priceLabel: ASK_PRICE_LABEL, priceInput: "" };
+  return { priceLabel: formatNaira(priceKobo), priceInput: koboToInput(priceKobo) };
+}
+
 export function formatNaira(kobo: number): string {
   const negative = kobo < 0;
   const abs = Math.abs(kobo);

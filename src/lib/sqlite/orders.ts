@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { formatNaira } from "@/lib/money";
-import { newOrderCode, type OrderLineInput, type OrderItem, type ShopOrder } from "@/lib/orders";
+import { newOrderCode, quoteLines, type OrderLineInput, type OrderItem, type ShopOrder } from "@/lib/orders";
 import { getProduct } from "@/lib/sqlite/products";
 import { isOrderStatus } from "@/lib/orders";
 import { isUuid } from "@/lib/validate";
@@ -76,10 +76,9 @@ export function createOrder(input: {
   }
 
   const ready = priced.flatMap((line) => (line ? [line] : []));
-  const totalKobo = ready.reduce((sum, line) => sum + line.product.priceKobo * line.quantity, 0);
-  if (!Number.isSafeInteger(totalKobo)) {
-    return { ok: false, message: "That order is too large. Remove a few items and try again." };
-  }
+  const quote = quoteLines(ready.map((line) => ({ priceKobo: line.product.priceKobo, quantity: line.quantity })));
+  if (!quote.ok) return quote;
+  const totalKobo = quote.totalKobo;
 
   const database = getDb();
   const insertOrder = database.prepare(
@@ -104,7 +103,7 @@ export function createOrder(input: {
           id,
           line.product.id,
           line.product.name,
-          line.product.priceKobo,
+          line.product.priceKobo ?? 0,
           line.quantity,
         );
       }

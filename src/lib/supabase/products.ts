@@ -1,5 +1,5 @@
-import { formatNaira, koboToInput } from "@/lib/money";
-import type { Product, ProductInput } from "@/lib/products";
+import { describePrice } from "@/lib/money";
+import type { Product, ProductInput, ProductUpdate } from "@/lib/products";
 import { supabaseAdmin } from "@/lib/supabase/client";
 import { supabasePhotoUrl } from "@/lib/supabase/env";
 import { deletePhoto } from "@/lib/supabase/photos";
@@ -25,16 +25,23 @@ function embeddedCategory(row: Record<string, unknown>): { name: string | null; 
   return { name: text(record.name) || null, slug: text(record.slug) || null };
 }
 
+function asPrice(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  return asInt(value);
+}
+
 function mapProduct(row: Record<string, unknown>): Product {
   const imageFile = text(row.image_file);
   const category = embeddedCategory(row);
   const categoryId = text(row.category_id);
+  const priceKobo = asPrice(row.price_kobo);
+  const price = describePrice(priceKobo);
   return {
     id: text(row.id),
     name: text(row.name),
-    priceKobo: asInt(row.price_kobo),
-    priceLabel: formatNaira(asInt(row.price_kobo)),
-    priceInput: koboToInput(asInt(row.price_kobo)),
+    priceKobo,
+    priceLabel: price.priceLabel,
+    priceInput: price.priceInput,
     imageFile,
     imageUrl: supabasePhotoUrl(imageFile),
     isSample: row.is_sample === true || row.is_sample === 1,
@@ -94,10 +101,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   return product;
 }
 
-export async function updateProduct(
-  id: string,
-  input: { name: string; priceKobo: number; imageFile?: string; categoryId?: string | null },
-): Promise<Product | null> {
+export async function updateProduct(id: string, input: ProductUpdate): Promise<Product | null> {
   const existing = await getProduct(id);
   if (!existing) return null;
   const imageFile = input.imageFile ?? existing.imageFile;

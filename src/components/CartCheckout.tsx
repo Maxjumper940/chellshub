@@ -14,7 +14,7 @@ import { parseCustomerName, parseNotes, parsePhone } from "@/lib/validate";
 export type CartProduct = {
   id: string;
   name: string;
-  priceKobo: number;
+  priceKobo: number | null;
   priceLabel: string;
   imageUrl: string;
 };
@@ -61,8 +61,11 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
     const product = catalog.get(line.productId);
     return { line, product };
   });
-  const available = rows.flatMap((row) => (row.product ? [{ ...row, product: row.product }] : []));
-  const totalKobo = available.reduce((sum, row) => sum + row.product.priceKobo * row.line.quantity, 0);
+  const priced = rows.flatMap((row) =>
+    row.product && row.product.priceKobo !== null ? [{ ...row, product: row.product }] : [],
+  );
+  const blocked = rows.some((row) => !row.product || row.product.priceKobo === null);
+  const totalKobo = priced.reduce((sum, row) => sum + (row.product.priceKobo ?? 0) * row.line.quantity, 0);
 
   return (
     <div className="cart-layout">
@@ -101,10 +104,14 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
                 <Glyph icon={Trash2} size={16} />
                 Remove
               </button>
-              {product ? (
+              {product && product.priceKobo !== null ? (
                 <p className="cart-line-total">{formatNaira(product.priceKobo * line.quantity)}</p>
               ) : (
-                <p className="hint">Remove this item before you check out.</p>
+                <p className="hint">
+                  {product
+                    ? "This item has no price yet. Remove it, or ask the shop for the price."
+                    : "Remove this item before you check out."}
+                </p>
               )}
             </div>
           </li>
@@ -121,6 +128,10 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
         className="form-card"
         onSubmit={(event) => {
           event.preventDefault();
+          if (blocked) {
+            setClientMessage("Remove items that have no price before you place the order.");
+            return;
+          }
           const formData = new FormData(event.currentTarget);
           if (!parseCustomerName(String(formData.get("name") ?? ""))) {
             setClientMessage("Type your name, up to 80 characters.");
@@ -159,7 +170,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
           Delivery notes
           <textarea name="notes" rows={3} maxLength={400} placeholder="Landmark, gate, or when to call. Optional." />
         </label>
-        <button className="button" type="submit" disabled={pending}>
+        <button className="button" type="submit" disabled={pending || blocked}>
           <Glyph icon={Send} />
           {pending ? "Placing order…" : "Place order"}
         </button>

@@ -39,7 +39,7 @@ function ensureSchema(database: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS products (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
-      price_kobo INTEGER NOT NULL CHECK (price_kobo >= 0),
+      price_kobo INTEGER CHECK (price_kobo IS NULL OR price_kobo >= 0),
       image_file TEXT NOT NULL,
       is_sample INTEGER NOT NULL DEFAULT 0 CHECK (is_sample IN (0, 1)),
       created_at TEXT NOT NULL,
@@ -92,6 +92,46 @@ function ensureSchema(database: DatabaseSync): void {
     database.exec(
       "ALTER TABLE products ADD COLUMN category_id TEXT REFERENCES categories(id) ON DELETE SET NULL",
     );
+  }
+  migrateOptionalPrice(database);
+}
+
+function migrateOptionalPrice(database: DatabaseSync): void {
+  const columns = database.prepare("PRAGMA table_info(products)").all();
+  const price = columns.find((column) => column.name === "price_kobo");
+  if (!price || price.notnull !== 1) return;
+  const hasCategory = columns.some((column) => column.name === "category_id");
+  database.exec("BEGIN");
+  try {
+    database.exec(`
+      CREATE TABLE products_price_mig (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        price_kobo INTEGER CHECK (price_kobo IS NULL OR price_kobo >= 0),
+        image_file TEXT NOT NULL,
+        is_sample INTEGER NOT NULL DEFAULT 0 CHECK (is_sample IN (0, 1)),
+        category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT;
+    `);
+    if (hasCategory) {
+      database.exec(`
+        INSERT INTO products_price_mig (id, name, price_kobo, image_file, is_sample, category_id, created_at, updated_at)
+        SELECT id, name, price_kobo, image_file, is_sample, category_id, created_at, updated_at FROM products
+      `);
+    } else {
+      database.exec(`
+        INSERT INTO products_price_mig (id, name, price_kobo, image_file, is_sample, created_at, updated_at)
+        SELECT id, name, price_kobo, image_file, is_sample, created_at, updated_at FROM products
+      `);
+    }
+    database.exec("DROP TABLE products");
+    database.exec("ALTER TABLE products_price_mig RENAME TO products");
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
   }
 }
 

@@ -3,6 +3,7 @@ import {
   Banknote,
   CalendarDays,
   CircleCheck,
+  CircleHelp,
   ClipboardList,
   Clock3,
   Package,
@@ -45,6 +46,7 @@ const CARDS: Record<
   { href: string; label: string; icon: typeof Package; tone: string }
 > = {
   products: { href: "/admin/products", label: "Products", icon: Package, tone: "blue" },
+  needsPrice: { href: "/admin/products?price=missing", label: "Needs price", icon: CircleHelp, tone: "red" },
   categories: { href: "/admin/categories", label: "Categories", icon: Tags, tone: "purple" },
   ordersToday: { href: "/admin/orders", label: "Orders today", icon: CalendarDays, tone: "amber" },
   pending: { href: "/admin/orders", label: "Pending orders", icon: Clock3, tone: "red" },
@@ -75,8 +77,10 @@ export default async function DashboardPage() {
     orders,
     helperCount: helpers.length,
   });
+  const needsPrice = products.filter((product) => product.priceKobo === null).length;
   const numbers: Record<DashboardCardId, string> = {
     products: String(summary.products),
+    needsPrice: String(needsPrice),
     categories: String(summary.categories),
     ordersToday: String(summary.ordersToday),
     pending: String(summary.pending),
@@ -115,6 +119,13 @@ export default async function DashboardPage() {
               <a className="quick-action quick-action-primary" href="/admin/products">
                 <Glyph icon={Plus} />
                 Add product
+              </a>
+            ) : null}
+            {actions.includes("setPrices") ? (
+              <a className="quick-action" href="/admin/products?price=missing">
+                <Glyph icon={CircleHelp} />
+                Set prices
+                {needsPrice > 0 ? <span className="nav-badge">{needsPrice > 99 ? "99+" : needsPrice}</span> : null}
               </a>
             ) : null}
             {actions.includes("viewOrders") ? (

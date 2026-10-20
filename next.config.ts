@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     "/admin/categories": ["./seed/**/*"],
     "/admin/orders": ["./seed/**/*"],
     "/admin/helpers": ["./seed/**/*"],
+    "/admin/import": ["./seed/**/*"],
+    "/admin/settings": ["./seed/**/*"],
   },
   async headers() {
     return [
