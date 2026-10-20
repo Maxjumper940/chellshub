@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MessageCircle } from "lucide-react";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { EmptyState } from "@/components/EmptyState";
+import { Glyph } from "@/components/Glyph";
 import { formatShopPrice } from "@/lib/money";
 
 export type ShopProduct = {
@@ -17,7 +19,8 @@ export type ShopProduct = {
 function PriceSlot({ product }: { product: ShopProduct }) {
   if (product.askHref) {
     return (
-      <a className="product-price product-ask" href={product.askHref} target="_blank" rel="noopener noreferrer">
+      <a className="product-ask" href={product.askHref} target="_blank" rel="noopener noreferrer">
+        <Glyph icon={MessageCircle} size={14} />
         Ask for price
         <span className="sr-only"> of {product.name} on WhatsApp</span>
       </a>

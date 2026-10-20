@@ -20,13 +20,17 @@ function countLabel(count: number): string {
   return `${count} products`;
 }
 
-export default async function ShopPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+export default async function ShopPage({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
   const params = await searchParams;
   const requested = (params.category ?? "").trim().toLowerCase();
+  const query = (params.q ?? "").trim().slice(0, 80);
   const [products, categories, whatsapp] = await Promise.all([listProducts(), listCategories(), getWhatsAppNumber()]);
   const active = requested && requested !== "all" ? categories.find((category) => category.slug === requested) ?? null : null;
   const unknown = Boolean(requested && requested !== "all" && !active);
-  const visible = active ? products.filter((product) => product.categoryId === active.id) : unknown ? [] : products;
+  const inCategory = active ? products.filter((product) => product.categoryId === active.id) : unknown ? [] : products;
+  const visible = query
+    ? inCategory.filter((product) => product.name.toLowerCase().includes(query.toLowerCase()))
+    : inCategory;
   const cards = visible.map((product) => ({
     id: product.id,
     name: product.name,
@@ -39,19 +43,20 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <main id="content" className="page shop-page">
       <div className="wrap">
-        <p className="eyebrow">ChellsHub</p>
         <h1>Shop</h1>
-        <p className="lede">
-          Everything currently for sale. Prices are in Nigerian naira (₦). If a price is not listed yet, tap Ask for
-          price to message the shop on WhatsApp. Pick a category, add priced items to your cart, then leave your name
-          and phone. Payment is arranged with the shop.
-        </p>
-        <p className="count">{countLabel(cards.length)}</p>
+        <p className="lede">Prices in naira. Ask on WhatsApp if a price is not listed yet.</p>
+        <p className="count">{query ? `${countLabel(cards.length)} for “${query}”` : countLabel(cards.length)}</p>
         {unknown ? (
           <EmptyState
             title="That category is not in the shop"
             detail="The link may be old. Choose All, or one of the categories at the bottom."
             action={{ href: "/shop", label: "See everything" }}
+          />
+        ) : cards.length === 0 && query ? (
+          <EmptyState
+            title="No matching products"
+            detail={`Nothing in the shop matches “${query}”.`}
+            action={{ href: "/shop", label: "Clear search" }}
           />
         ) : cards.length === 0 && active ? (
           <EmptyState

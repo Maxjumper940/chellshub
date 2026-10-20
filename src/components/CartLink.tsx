@@ -5,7 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { Glyph } from "@/components/Glyph";
 
-export function CartLink({ marked = true }: { marked?: boolean }) {
+export function CartLink({ marked = true, compact = false }: { marked?: boolean; compact?: boolean }) {
   const { count, ready, bump } = useCart();
   const shown = ready ? count : 0;
   const [pop, setPop] = useState(false);
@@ -23,9 +23,13 @@ export function CartLink({ marked = true }: { marked?: boolean }) {
   }, [bump, ready]);
 
   return (
-    <a className="cart-link nav-link" {...(marked ? { id: "cart-target" } : {})} href="/cart">
+    <a
+      className={compact ? "cart-link cart-link-compact icon-hit" : "cart-link nav-link"}
+      {...(marked ? { id: "cart-target" } : {})}
+      href="/cart"
+    >
       <Glyph icon={ShoppingCart} />
-      Cart
+      {compact ? <span className="sr-only">Cart</span> : "Cart"}
       {shown > 0 ? (
         <span className={pop ? "cart-count is-bump" : "cart-count"}>{shown > 99 ? "99+" : shown}</span>
       ) : null}
