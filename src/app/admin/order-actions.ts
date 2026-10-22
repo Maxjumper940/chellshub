@@ -18,5 +18,6 @@ export async function updateOrderStatus(formData: FormData): Promise<void> {
   if (isUuid(id) && isOrderStatus(status)) {
     await setOrderStatus(id, status);
     revalidatePath("/admin/orders");
+    revalidatePath("/admin");
   }
 }

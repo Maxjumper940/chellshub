@@ -25,6 +25,8 @@ export type ShopOrder = {
   code: string;
   customerName: string;
   phone: string;
+  address: string;
+  city: string;
   notes: string;
   status: OrderStatus;
   totalKobo: number;
@@ -102,12 +104,16 @@ function withWhen(order: ShopOrder): ShopOrder {
   return { ...order, whenLabel: formatLagosClock(order.createdAt) };
 }
 
-export async function createOrder(input: {
+export type NewOrderInput = {
   customerName: string;
   phone: string;
+  address: string;
+  city: string;
   notes: string;
   lines: OrderLineInput[];
-}): Promise<OrderResult> {
+};
+
+export async function createOrder(input: NewOrderInput): Promise<OrderResult> {
   if (storageMode() === "supabase") {
     const store = await import("@/lib/supabase/orders");
     return store.createOrder(input);
@@ -133,6 +139,16 @@ export async function orderCodeExists(code: string): Promise<boolean> {
   }
   const store = await import("@/lib/sqlite/orders");
   return store.orderCodeExists(code);
+}
+
+export async function orderStatusByCode(code: string): Promise<OrderStatus | null> {
+  if (!isOrderCode(code)) return null;
+  if (storageMode() === "supabase") {
+    const store = await import("@/lib/supabase/orders");
+    return store.orderStatusByCode(code);
+  }
+  const store = await import("@/lib/sqlite/orders");
+  return store.orderStatusByCode(code);
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus): Promise<boolean> {

@@ -43,9 +43,15 @@ test("browse, add to cart, change the cart, and place an order", async ({ page }
   await page.goto("/cart");
   await page.getByLabel("Your name").fill("Ada Buyer");
   await page.getByLabel("Phone").fill("08031234567");
+  await page.getByLabel("Delivery address").fill("12 Admiralty Way");
+  await page.getByLabel("Area or city").fill("Lekki, Lagos");
   await page.getByLabel("Delivery notes").fill("Blue gate");
-  await page.getByRole("button", { name: "Place order" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
+  await expect(page.getByRole("heading", { name: "Check your order" })).toBeVisible();
+  await expect(page.locator(".review-card")).toContainText("12 Admiralty Way");
+  await page.getByRole("button", { name: "Confirm and place order" }).click();
   await expect(page.getByText(/Order code/)).toBeVisible();
+  await expect(page.getByLabel("Order progress")).toContainText("Received");
   await expect(page.locator("main")).toContainText(/CH-[A-Z0-9]{6}/);
   await expect(page.locator("main")).not.toContainText("08031234567");
   await expect(page.locator("main")).not.toContainText("Blue gate");

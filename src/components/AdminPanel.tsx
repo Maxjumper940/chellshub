@@ -325,7 +325,9 @@ export function AdminPanel({
           </button>
           <button type="button" aria-pressed={priceFilter === "missing"} onClick={() => setPriceFilter("missing")}>
             No price
-            <span className="nav-badge">{products.filter((product) => product.priceKobo === null).length}</span>
+            {products.some((product) => product.priceKobo === null) ? (
+              <span className="nav-badge">{products.filter((product) => product.priceKobo === null).length}</span>
+            ) : null}
           </button>
         </div>
         {priceMessage ? (
@@ -359,8 +361,7 @@ export function AdminPanel({
                   <p className="hint">{product.categoryName ?? "Uncategorised"}</p>
                   {product.priceKobo === null ? <span className="badge badge-alert">No price</span> : null}
                   {product.isSample ? <span className="badge">Sample</span> : null}
-                  {product.priceKobo === null ? (
-                    <form
+                  <form
                       className="price-inline"
                       onSubmit={(event) => {
                         event.preventDefault();
@@ -375,7 +376,7 @@ export function AdminPanel({
                             type="text"
                             inputMode="decimal"
                             autoComplete="off"
-                            placeholder="1500"
+                            placeholder={product.priceInput || "1500"}
                             value={priceDrafts[product.id] ?? ""}
                             onChange={(event) =>
                               setPriceDrafts((current) => ({ ...current, [product.id]: event.target.value }))
@@ -383,12 +384,19 @@ export function AdminPanel({
                           />
                         </span>
                       </label>
-                      <button className="button" type="submit" disabled={savingPriceId === product.id}>
+                      <button
+                        className={product.priceKobo === null ? "button" : "button button-secondary"}
+                        type="submit"
+                        disabled={savingPriceId === product.id || !(priceDrafts[product.id] ?? "").trim()}
+                      >
                         <Glyph icon={Save} size={16} />
-                        {savingPriceId === product.id ? "Saving..." : "Save price"}
+                        {savingPriceId === product.id
+                          ? "Saving..."
+                          : product.priceKobo === null
+                            ? "Save price"
+                            : "Change price"}
                       </button>
                     </form>
-                  ) : null}
                 </div>
                 <div className="row-actions">
                   <button type="button" className="button button-secondary" onClick={() => startEdit(product)}>

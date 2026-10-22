@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/action-result";
 import { clearSession, createSession, denyUnless } from "@/lib/auth";
 import { deleteStoredImage, storePhoto } from "@/lib/images";
-import { nairaToKobo } from "@/lib/money";
+import { formatNaira, nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
 import { createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
 import { getCategory } from "@/lib/categories";
@@ -170,6 +170,9 @@ export async function setProductPrice(_prev: ActionResult | null, formData: Form
     });
     if (!updated) return { ok: false, message: "That product is no longer on the shelf." };
     refreshShop();
+    if (existing.priceKobo !== null) {
+      return { ok: true, message: `Saved. ${existing.name} now costs ${formatNaira(priceKobo)}.` };
+    }
     return { ok: true, message: `Saved. ${existing.name} now shows its price and can be added to the cart.` };
   } catch (error) {
     console.error("setProductPrice failed", error);

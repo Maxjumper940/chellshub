@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Cart",
-  description: "Review your ChellsHub cart and send the shop your name and phone.",
+  description: "Review your ChellsHub cart and send the shop your delivery address.",
 };
 
 export default async function CartPage() {
@@ -23,7 +23,7 @@ export default async function CartPage() {
       <div className="narrow">
         <p className="eyebrow">ChellsHub</p>
         <h1>Your cart</h1>
-        <p className="lede">Check the items, then leave your name and phone. The shop confirms the order with you.</p>
+        <p className="lede">Check the items, add your delivery address, then confirm. The shop calls you to arrange payment.</p>
         <CartCheckout products={products} />
       </div>
     </main>

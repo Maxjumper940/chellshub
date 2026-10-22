@@ -3,8 +3,8 @@ import {
   isOrderStatus,
   newOrderCode,
   quoteLines,
+  type NewOrderInput,
   type OrderItem,
-  type OrderLineInput,
   type OrderResult,
   type ShopOrder,
 } from "@/lib/orders";
@@ -48,6 +48,8 @@ function mapOrder(row: Record<string, unknown>): ShopOrder {
     code: text(row.code),
     customerName: text(row.customer_name),
     phone: text(row.phone),
+    address: text(row.address),
+    city: text(row.city),
     notes: text(row.notes),
     status,
     totalKobo: asInt(row.total_kobo),
@@ -58,12 +60,18 @@ function mapOrder(row: Record<string, unknown>): ShopOrder {
   };
 }
 
-export async function createOrder(input: {
-  customerName: string;
-  phone: string;
-  notes: string;
-  lines: OrderLineInput[];
-}): Promise<OrderResult> {
+// Before the order_address migration runs, create_shop_order_v2 does not exist.
+// The old function still saves the order, with the address at the top of the notes.
+function missingFunction(error: { code?: string; message: string }): boolean {
+  return error.code === "PGRST202" || /could not find the function/i.test(error.message);
+}
+
+function notesWithAddress(input: NewOrderInput): string {
+  const where = [input.address, input.city].filter(Boolean).join(", ");
+  return [where ? `Address: ${where}` : "", input.notes].filter(Boolean).join("\n");
+}
+
+export async function createOrder(input: NewOrderInput): Promise<OrderResult> {
   await seedSupabase();
   if (input.lines.length === 0) return { ok: false, message: "Your cart is empty." };
 
@@ -88,12 +96,11 @@ export async function createOrder(input: {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const id = crypto.randomUUID();
     const code = newOrderCode();
-    const { error } = await supabaseAdmin().rpc("create_shop_order", {
+    const shared = {
       p_id: id,
       p_code: code,
       p_customer_name: input.customerName,
       p_phone: input.phone,
-      p_notes: input.notes,
       p_total_kobo: totalKobo,
       p_items: ready.map((line, position) => ({
         id: crypto.randomUUID(),
@@ -103,7 +110,16 @@ export async function createOrder(input: {
         quantity: line.quantity,
         position,
       })),
+    };
+    let { error } = await supabaseAdmin().rpc("create_shop_order_v2", {
+      ...shared,
+      p_address: input.address,
+      p_city: input.city,
+      p_notes: input.notes,
     });
+    if (error && missingFunction(error)) {
+      ({ error } = await supabaseAdmin().rpc("create_shop_order", { ...shared, p_notes: notesWithAddress(input) }));
+    }
     if (!error) return { ok: true, code, totalKobo };
     const duplicate = error.code === "23505" || /unique/i.test(error.message);
     if (duplicate && attempt < 4) continue;
@@ -128,6 +144,13 @@ export async function orderCodeExists(code: string): Promise<boolean> {
   const { data, error } = await supabaseAdmin().from("orders").select("code").eq("code", code).maybeSingle();
   if (error) throw new Error(error.message);
   return Boolean(data);
+}
+
+export async function orderStatusByCode(code: string): Promise<ShopOrder["status"] | null> {
+  const { data, error } = await supabaseAdmin().from("orders").select("status").eq("code", code).maybeSingle();
+  if (error) throw new Error(error.message);
+  const status = text(data?.status);
+  return isOrderStatus(status) ? status : null;
 }
 
 export async function setOrderStatus(id: string, status: ShopOrder["status"]): Promise<boolean> {

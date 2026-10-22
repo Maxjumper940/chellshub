@@ -49,8 +49,8 @@ const CARDS: Record<
   needsPrice: { href: "/admin/products?price=missing", label: "Needs price", icon: CircleHelp, tone: "red" },
   categories: { href: "/admin/categories", label: "Categories", icon: Tags, tone: "purple" },
   ordersToday: { href: "/admin/orders", label: "Orders today", icon: CalendarDays, tone: "amber" },
-  pending: { href: "/admin/orders", label: "Pending orders", icon: Clock3, tone: "red" },
-  completed: { href: "/admin/orders", label: "Completed orders", icon: CircleCheck, tone: "green" },
+  pending: { href: "/admin/orders?status=pending", label: "Pending orders", icon: Clock3, tone: "red" },
+  completed: { href: "/admin/orders?status=done", label: "Completed orders", icon: CircleCheck, tone: "green" },
   revenue: { href: "/admin/orders", label: "Revenue this week", icon: Banknote, tone: "gold" },
   helpers: { href: "/admin/helpers", label: "Helpers", icon: Users, tone: "indigo" },
 };
@@ -129,7 +129,7 @@ export default async function DashboardPage() {
               </a>
             ) : null}
             {actions.includes("viewOrders") ? (
-              <a className="quick-action" href="/admin/orders">
+              <a className="quick-action" href="/admin/orders?status=pending">
                 <Glyph icon={ClipboardList} />
                 View new orders
                 {summary.pending > 0 ? <span className="nav-badge">{summary.pending > 99 ? "99+" : summary.pending}</span> : null}

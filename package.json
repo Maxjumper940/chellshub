@@ -7,11 +7,11 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "NODE_OPTIONS='--experimental-sqlite --disable-warning=ExperimentalWarning' next dev",
-    "build": "NODE_OPTIONS='--experimental-sqlite --disable-warning=ExperimentalWarning' next build",
-    "start": "NODE_OPTIONS='--experimental-sqlite --disable-warning=ExperimentalWarning' next start",
+    "dev": "node scripts/run-with-sqlite.mjs next dev",
+    "build": "node scripts/run-with-sqlite.mjs next build",
+    "start": "node scripts/run-with-sqlite.mjs next start",
     "test": "node --experimental-sqlite --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/register.mjs --test tests/*.test.ts",
-    "e2e": "NODE_OPTIONS='--experimental-sqlite --disable-warning=ExperimentalWarning' playwright test",
+    "e2e": "node scripts/run-with-sqlite.mjs playwright test",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "hash-password": "node scripts/hash-password.mjs",
