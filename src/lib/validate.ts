@@ -43,6 +43,20 @@ export function parsePhone(input: string): string | null {
   return compact;
 }
 
+export function parseAddress(input: string): string | null {
+  if (/[\u0000-\u001f\u007f]/.test(input)) return null;
+  const address = input.replace(/\s+/g, " ").trim();
+  if (address.length < 5 || address.length > 200) return null;
+  return address;
+}
+
+export function parseCity(input: string): string | null {
+  if (/[\u0000-\u001f\u007f]/.test(input)) return null;
+  const city = input.replace(/\s+/g, " ").trim();
+  if (city.length < 2 || city.length > 80) return null;
+  return city;
+}
+
 export function parseNotes(input: string): string | null {
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input)) return null;
   const notes = input.replace(/\r\n/g, "\n").trim();

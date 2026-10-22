@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 import { resetDbForTests } from "../src/lib/db.ts";
-import { formatLagosTime, createOrder, listOrders, orderCodeExists, parseCartLines, setOrderStatus } from "../src/lib/orders.ts";
+import { formatLagosTime, createOrder, listOrders, orderCodeExists, orderStatusByCode, parseCartLines, setOrderStatus } from "../src/lib/orders.ts";
 import { listProducts, updateProduct } from "../src/lib/products.ts";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "chellshub-orders-"));
@@ -24,6 +24,8 @@ describe("orders", { concurrency: 1 }, () => {
     const saved = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
+      address: "12 Admiralty Way",
+      city: "Lekki, Lagos",
       notes: "Blue gate",
       lines: [{ productId: product.id, quantity: 2 }],
     });
@@ -40,6 +42,9 @@ describe("orders", { concurrency: 1 }, () => {
     assert.equal(order?.code, saved.code);
     assert.equal(order?.status, "pending");
     assert.equal(order?.phone, "08031234567");
+    assert.equal(order?.address, "12 Admiralty Way");
+    assert.equal(order?.city, "Lekki, Lagos");
+    assert.equal(await orderStatusByCode(saved.code), "pending");
     assert.equal(order?.items[0]?.unitPriceKobo, product.priceKobo);
     assert.equal(order?.items[0]?.quantity, 2);
     assert.equal(order?.totalKobo, product.priceKobo * 2);
@@ -54,6 +59,8 @@ describe("orders", { concurrency: 1 }, () => {
     const missing = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
+      address: "12 Admiralty Way",
+      city: "Lekki, Lagos",
       notes: "",
       lines: [{ productId: crypto.randomUUID(), quantity: 1 }],
     });
@@ -72,6 +79,8 @@ describe("orders", { concurrency: 1 }, () => {
     const saved = await createOrder({
       customerName: "Ada",
       phone: "08031234567",
+      address: "12 Admiralty Way",
+      city: "Lekki, Lagos",
       notes: "",
       lines: [{ productId: product.id, quantity: 1 }],
     });

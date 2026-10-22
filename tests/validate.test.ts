@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   isUuid,
+  parseAddress,
   parseCategoryName,
+  parseCity,
   parseCustomerName,
   parseEmailAddress,
   parseHelperName,
@@ -32,6 +34,15 @@ describe("product names", () => {
     assert.equal(parseNotes("Gate 2\nCall on arrival"), "Gate 2\nCall on arrival");
     assert.equal(parseNotes("x".repeat(401)), null);
     assert.equal(parseNotes("bad\u0000note"), null);
+  });
+
+  test("accepts a delivery address and city", () => {
+    assert.equal(parseAddress("  12   Admiralty Way "), "12 Admiralty Way");
+    assert.equal(parseAddress("12"), null);
+    assert.equal(parseAddress("a".repeat(201)), null);
+    assert.equal(parseAddress("bad\naddress"), null);
+    assert.equal(parseCity(" Lekki,  Lagos "), "Lekki, Lagos");
+    assert.equal(parseCity("x"), null);
   });
 
   test("accepts a category name", () => {

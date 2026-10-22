@@ -19,8 +19,9 @@ The four products already on the shelf are **samples**. They are marked **Sample
 5. To change a product, tap **Edit**, change what you need, and tap **Save changes**. Leave the photo empty to keep the current one.
 6. To remove a product, tap **Delete** and confirm.
 7. Categories are optional. Tap **Add category**, then choose it when you add or edit a product. Leave the choice on **Uncategorised** if you do not want one. **Up** and **Down** change the order of the chips on the shop. **Rename** keeps the same shop link. **Delete** removes the category and leaves the products in the shop.
-8. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name and phone, and any delivery notes. Tap **Pending**, **Confirmed**, or **Done** to update it.
-9. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
+8. To change a price fast, type the new price in the box under the product in **In the shop now** and tap **Change price**. You do not need to open Edit.
+9. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name, phone, delivery address, and any notes. Tap **Open in Google Maps** to see where it goes. Tap **Call** or **WhatsApp** to reach the customer. Tap **Pending**, **Confirmed**, or **Done** to update it. The customer sees the same progress on their order page. Use the **Pending**, **Confirmed**, and **Done** tabs at the top to see one kind at a time.
+10. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
 
 The username and password sign-in is an owner too. It can open every section, including Helpers. Addresses in `ADMIN_GOOGLE_EMAILS` are owners as well. Do not put a helper in that list. Add helpers from the Helpers page.
 
@@ -33,8 +34,9 @@ Customers do not need an account.
 1. Open **Shop**. Swipe the category chips, or stay on **All**. Tap **Add to cart** on a product. The photo flies to **Cart**, and the number goes up.
 2. Open **Cart**. Change the quantity, or tap **Remove**.
 3. The total uses the prices currently in the shop, in Nigerian naira (₦).
-4. Type a name, a phone number, and any delivery notes, then tap **Place order**.
-5. The next page shows an order code such as `CH-K4M9QX`. Keep it. The shop will call about payment and delivery. The site does not take payment.
+4. Type a name, a phone number, the delivery address, the area or city, and any delivery notes, then tap **Review order**. The phone remembers these details for next time unless the box is unticked.
+5. Check the address and items on **Check your order**. Tap **Change** to fix anything, then tap **Confirm and place order**.
+6. The next page shows an order code such as `CH-K4M9QX` and the order's progress: Received, Confirmed, Delivered. Keep the code, or bookmark the page. **Track my order** at the bottom of every page finds it again. **Message the shop on WhatsApp** sends the code to the shop. The shop will call about payment and delivery. The site does not take payment.
 
 The cart stays in that browser until the order is placed or the items are removed. Refreshing the page keeps the cart. Another phone has its own cart.
 
@@ -216,7 +218,8 @@ npm run e2e
 - The login cookie is httpOnly, signed, and lasts 7 days. A wrong password is rate limited.
 - A customer's cart lives in the browser. Checkout writes an order into Supabase (or the local SQLite file) using the prices in the database at that moment, then the owner sees it under Orders.
 - Categories are optional. The shop address `/shop?category=bags` can be shared. Deleting a category leaves the products in the shop as Uncategorised.
-- The public confirmation page shows the order code only. It does not show the phone number or delivery notes.
+- The public order page shows the order code and its progress only. It does not show the name, phone number, address, or delivery notes.
+- `supabase/migrations/20261022120000_order_address.sql` adds the delivery address to orders. Run it in the Supabase SQL editor. Until it runs, orders still save, and the address is written at the top of the delivery notes.
 - Uploaded files must be real JPG, PNG, WEBP, or GIF images, and must be under 4 MB after the phone resizes them.
 - On Vercel, wrong password attempts are counted in Supabase so the limit still works when the server wakes up cold. On your computer, without Supabase, that count stays in memory.
 - Sample products are loaded once, from `seed/products.json`. `npm run seed` loads them into Supabase. They do not come back after the owner deletes them.

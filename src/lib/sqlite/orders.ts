@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { formatNaira } from "@/lib/money";
-import { newOrderCode, quoteLines, type OrderLineInput, type OrderItem, type ShopOrder } from "@/lib/orders";
+import { newOrderCode, quoteLines, type NewOrderInput, type OrderItem, type ShopOrder } from "@/lib/orders";
 import { getProduct } from "@/lib/sqlite/products";
 import { isOrderStatus } from "@/lib/orders";
 import { isUuid } from "@/lib/validate";
@@ -44,6 +44,8 @@ function mapOrder(row: Record<string, unknown>): ShopOrder {
     code: text(row.code),
     customerName: text(row.customer_name),
     phone: text(row.phone),
+    address: text(row.address),
+    city: text(row.city),
     notes: text(row.notes),
     status,
     totalKobo,
@@ -54,12 +56,9 @@ function mapOrder(row: Record<string, unknown>): ShopOrder {
   };
 }
 
-export function createOrder(input: {
-  customerName: string;
-  phone: string;
-  notes: string;
-  lines: OrderLineInput[];
-}): { ok: true; code: string; totalKobo: number } | { ok: false; message: string } {
+export function createOrder(
+  input: NewOrderInput,
+): { ok: true; code: string; totalKobo: number } | { ok: false; message: string } {
   if (input.lines.length === 0) {
     return { ok: false, message: "Your cart is empty." };
   }
@@ -82,8 +81,8 @@ export function createOrder(input: {
 
   const database = getDb();
   const insertOrder = database.prepare(
-    `INSERT INTO orders (id, code, customer_name, phone, notes, status, total_kobo, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+    `INSERT INTO orders (id, code, customer_name, phone, address, city, notes, status, total_kobo, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
   );
   const insertItem = database.prepare(
     `INSERT INTO order_items (id, order_id, product_id, product_name, unit_price_kobo, quantity)
@@ -96,7 +95,18 @@ export function createOrder(input: {
     const now = new Date().toISOString();
     database.exec("BEGIN");
     try {
-      insertOrder.run(id, code, input.customerName, input.phone, input.notes, totalKobo, now, now);
+      insertOrder.run(
+        id,
+        code,
+        input.customerName,
+        input.phone,
+        input.address,
+        input.city,
+        input.notes,
+        totalKobo,
+        now,
+        now,
+      );
       for (const line of ready) {
         insertItem.run(
           crypto.randomUUID(),
@@ -129,6 +139,12 @@ export function listOrders(): ShopOrder[] {
 export function orderCodeExists(code: string): boolean {
   const row = getDb().prepare("SELECT code FROM orders WHERE code = ?").get(code);
   return Boolean(row);
+}
+
+export function orderStatusByCode(code: string): ShopOrder["status"] | null {
+  const row = getDb().prepare("SELECT status FROM orders WHERE code = ?").get(code);
+  const status = text(row?.status);
+  return isOrderStatus(status) ? status : null;
 }
 
 export function setOrderStatus(id: string, status: ShopOrder["status"]): boolean {

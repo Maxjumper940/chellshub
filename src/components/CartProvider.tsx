@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 const STORAGE_KEY = "chellshub-cart";
 const MAX_QUANTITY = 99;
@@ -61,7 +61,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    } catch {
+      // Private windows can block storage. The cart still works until the page closes.
+    }
   }, [lines, ready]);
 
   useEffect(() => {
@@ -75,21 +79,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setToast(message);
   }, []);
 
+  // React may run the setLines updater later, so the 99 limit is checked against the latest lines here.
+  const latest = useRef(lines);
+  latest.current = lines;
+
   const add = useCallback((productId: string) => {
-    let accepted = true;
+    const already = latest.current.find((line) => line.productId === productId);
+    if (already && already.quantity >= MAX_QUANTITY) return false;
     setLines((current) => {
       const existing = current.find((line) => line.productId === productId);
-      if (existing && existing.quantity >= MAX_QUANTITY) {
-        accepted = false;
-        return current;
-      }
-      accepted = true;
+      if (existing && existing.quantity >= MAX_QUANTITY) return current;
       if (!existing) return [...current, { productId, quantity: 1 }];
       return current.map((line) =>
         line.productId === productId ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + 1) } : line,
       );
     });
-    return accepted;
+    return true;
   }, []);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {

@@ -94,6 +94,18 @@ function ensureSchema(database: DatabaseSync): void {
     );
   }
   migrateOptionalPrice(database);
+  migrateOrderAddress(database);
+}
+
+function migrateOrderAddress(database: DatabaseSync): void {
+  const columns = database.prepare("PRAGMA table_info(orders)").all();
+  const names = new Set(columns.map((column) => (typeof column.name === "string" ? column.name : "")));
+  if (!names.has("address")) {
+    database.exec("ALTER TABLE orders ADD COLUMN address TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("city")) {
+    database.exec("ALTER TABLE orders ADD COLUMN city TEXT NOT NULL DEFAULT ''");
+  }
 }
 
 function migrateOptionalPrice(database: DatabaseSync): void {
