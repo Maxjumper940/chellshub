@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/outfit/latin-400.css";
 import "@fontsource/outfit/latin-500.css";
 import "@fontsource/outfit/latin-600.css";
+import "@fontsource/outfit/latin-700.css";
+import "@fontsource/outfit/latin-800.css";
 import "@fontsource-variable/fraunces/wght.css";
 import { CartProvider } from "@/components/CartProvider";
 import "./globals.css";
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ffffff",
+  themeColor: "#fffaf3",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
