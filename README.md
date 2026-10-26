@@ -14,6 +14,7 @@ The four products already on the shelf are **samples**. They are marked **Sample
    - Tap **Take a photo** to use the camera, or **Choose a photo** to pick one from the gallery.
    - Type the product name.
    - Type the price in naira, for example `1500` or `1500.50`.
+   - If you want, type a **Description**: size, material, how to use it. Customers see it when they tap the product.
    - Tap **Save product**.
 4. Open **Shop** to check it. If the shop page was already open, refresh it.
 5. To change a product, tap **Edit**, change what you need, and tap **Save changes**. Leave the photo empty to keep the current one.
@@ -21,7 +22,8 @@ The four products already on the shelf are **samples**. They are marked **Sample
 7. Categories are optional. Tap **Add category**, then choose it when you add or edit a product. Leave the choice on **Uncategorised** if you do not want one. **Up** and **Down** change the order of the chips on the shop. **Rename** keeps the same shop link. **Delete** removes the category and leaves the products in the shop.
 8. To change a price fast, type the new price in the box under the product in **In the shop now** and tap **Change price**. You do not need to open Edit.
 9. Tap **Orders** to see what customers sent. Each order shows the items, the total in naira, the customer's name, phone, delivery address, and any notes. Tap **Open in Google Maps** to see where it goes. Tap **Call** or **WhatsApp** to reach the customer. Tap **Pending**, **Confirmed**, or **Done** to update it. The customer sees the same progress on their order page. Use the **Pending**, **Confirmed**, and **Done** tabs at the top to see one kind at a time.
-10. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
+10. Tap **Reviews** to read what customers wrote. New reviews wait under **Waiting**. Tap **Approve** to show one on the product, or **Delete** to remove it. Only approved reviews show in the shop. Anyone with the Products section can do this.
+11. Tap **Helpers** to let someone else help. Type their Gmail address, a name if you want, and tick **Products**, **Orders**, or both. They sign in with **Continue with Google** on the same login page. They only see the sections you ticked. Tap **Save** after you change their sections. Tap **Pause** to stop them without deleting the row, or **Remove** to delete them. The change applies the next time they open a page.
 
 The username and password sign-in is an owner too. It can open every section, including Helpers. Addresses in `ADMIN_GOOGLE_EMAILS` are owners as well. Do not put a helper in that list. Add helpers from the Helpers page.
 
@@ -32,6 +34,7 @@ Photos are resized before they are saved, and the original file name is not kept
 Customers do not need an account.
 
 1. Open **Shop**. Swipe the category chips, or stay on **All**. Tap **Add to cart** on a product. The photo flies to **Cart**, and the number goes up.
+   Tap a product's photo to see its description and reviews. Tap **Write a review** to leave a name, 1 to 5 stars, and a few words. The review shows after the shop approves it.
 2. Open **Cart**. Change the quantity, or tap **Remove**.
 3. The total uses the prices currently in the shop, in Nigerian naira (₦).
 4. Type a name, a phone number, the delivery address, the area or city, and any delivery notes, then tap **Review order**. The phone remembers these details for next time unless the box is unticked.

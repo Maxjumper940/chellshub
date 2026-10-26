@@ -2,6 +2,7 @@ import { AdminConsole, type ConsoleLink } from "@/components/AdminConsole";
 import { getAccess } from "@/lib/auth";
 import { consoleItems } from "@/lib/dashboard";
 import { listOrders } from "@/lib/orders";
+import { countPendingReviews } from "@/lib/reviews";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const access = await getAccess();
@@ -10,9 +11,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pending = access.sections.includes("orders")
     ? (await listOrders()).filter((order) => order.status === "pending").length
     : 0;
-  const links: ConsoleLink[] = consoleItems(access).map((item) =>
-    item.id === "orders" && pending > 0 ? { ...item, badge: pending } : item,
-  );
+  const waitingReviews = access.sections.includes("products") ? await countPendingReviews().catch(() => 0) : 0;
+  const badges: Partial<Record<ConsoleLink["id"], number>> = { orders: pending, reviews: waitingReviews };
+  const links: ConsoleLink[] = consoleItems(access).map((item) => {
+    const badge = badges[item.id] ?? 0;
+    return badge > 0 ? { ...item, badge } : item;
+  });
 
   return (
     <>

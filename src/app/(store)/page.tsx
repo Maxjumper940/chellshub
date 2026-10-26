@@ -12,6 +12,7 @@ export default async function HomePage() {
   const products = listed.slice(0, 4).map((product) => ({
     id: product.id,
     name: product.name,
+    description: product.description,
     priceKobo: product.priceKobo,
     imageUrl: product.imageUrl,
     categoryName: product.categoryName,

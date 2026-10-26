@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { describePrice } from "@/lib/money";
 import { deleteLocalImage } from "@/lib/sqlite/files";
-import type { Product } from "@/lib/products";
+import type { Product, ProductInput, ProductUpdate } from "@/lib/products";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -19,6 +19,7 @@ function mapProduct(row: Record<string, unknown>): Product {
   return {
     id: text(row.id),
     name: text(row.name),
+    description: text(row.description),
     priceKobo,
     priceLabel: price.priceLabel,
     priceInput: price.priceInput,
@@ -34,7 +35,7 @@ function mapProduct(row: Record<string, unknown>): Product {
 }
 
 const PRODUCT_SELECT = `
-  SELECT p.id, p.name, p.price_kobo, p.image_file, p.is_sample, p.created_at, p.updated_at, p.category_id,
+  SELECT p.id, p.name, p.description, p.price_kobo, p.image_file, p.is_sample, p.created_at, p.updated_at, p.category_id,
          c.name AS category_name, c.slug AS category_slug
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
@@ -59,41 +60,34 @@ function imageStillUsed(fileName: string, exceptId = ""): boolean {
   return Boolean(row);
 }
 
-export function createProduct(input: {
-  name: string;
-  priceKobo: number | null;
-  imageFile: string;
-  categoryId?: string | null;
-}): Product {
+export function createProduct(input: ProductInput): Product {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   getDb()
     .prepare(
-      `INSERT INTO products (id, name, price_kobo, image_file, is_sample, category_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 0, ?, ?, ?)`,
+      `INSERT INTO products (id, name, description, price_kobo, image_file, is_sample, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
     )
-    .run(id, input.name, input.priceKobo, input.imageFile, input.categoryId ?? null, now, now);
+    .run(id, input.name, input.description ?? "", input.priceKobo, input.imageFile, input.categoryId ?? null, now, now);
   const product = getProduct(id);
   if (!product) throw new Error("Product was not saved.");
   return product;
 }
 
-export function updateProduct(
-  id: string,
-  input: { name: string; priceKobo: number | null; imageFile?: string; categoryId?: string | null },
-): Product | null {
+export function updateProduct(id: string, input: ProductUpdate): Product | null {
   const existing = getProduct(id);
   if (!existing) return null;
 
   const imageFile = input.imageFile ?? existing.imageFile;
   const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
+  const description = input.description ?? existing.description;
   getDb()
     .prepare(
       `UPDATE products
-       SET name = ?, price_kobo = ?, image_file = ?, category_id = ?, updated_at = ?
+       SET name = ?, description = ?, price_kobo = ?, image_file = ?, category_id = ?, updated_at = ?
        WHERE id = ?`,
     )
-    .run(input.name, input.priceKobo, imageFile, categoryId, new Date().toISOString(), id);
+    .run(input.name, description, input.priceKobo, imageFile, categoryId, new Date().toISOString(), id);
 
   if (input.imageFile && input.imageFile !== existing.imageFile && !imageStillUsed(existing.imageFile)) {
     deleteLocalImage(existing.imageFile);

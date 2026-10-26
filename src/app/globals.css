@@ -703,8 +703,8 @@ h1, h2, .product-name, .brand {
 
 .lightbox img {
   width: 100%;
-  height: min(52vh, 420px);
-  max-height: 52vh;
+  height: min(40vh, 360px);
+  max-height: 40vh;
   object-fit: contain;
   background: #fff;
   border-radius: 14px;
@@ -1578,3 +1578,87 @@ html[data-admin-theme="dark"] .console .button-danger { color: #fda4af; border-c
 .order-contact .button { min-height: 40px; padding: 8px 14px; font-size: 0.92rem; }
 .order-card .pill { margin-left: 8px; vertical-align: middle; }
 .status-row .button[aria-pressed="true"]::before { content: "✓ "; }
+
+/* Product details: description and reviews in the lightbox */
+.lightbox { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.lightbox-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+}
+.lightbox-close {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 8px 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.product-section {
+  margin-top: 16px;
+  padding: 14px 4px 4px;
+  border-top: 1px solid var(--line);
+}
+.product-section h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.product-description { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+.stars { display: inline-flex; gap: 1px; font-size: 1rem; line-height: 1; letter-spacing: 0; }
+.star { color: var(--line-strong); }
+.star.is-on { color: var(--terra); }
+.review-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
+.review-list { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-direction: column; }
+.review { padding: 12px 0; border-top: 1px solid var(--line); }
+.review:first-child { border-top: 0; padding-top: 0; }
+.review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 4px; }
+.review-date { color: var(--muted); font-size: 0.88rem; }
+.review-body { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+.review-form { margin-top: 4px; }
+.review-form h4 { margin: 0 0 4px; font-size: 1.05rem; }
+.review-form .form-actions .button { white-space: nowrap; }
+.review-form .hint { margin-bottom: 12px; }
+.review-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.star-picker { border: 0; padding: 0; margin: 0 0 14px; }
+.star-picker legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.star-options { display: flex; gap: 4px; }
+.star-option {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--line-strong);
+  cursor: pointer;
+}
+.star-option input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.star-option.is-on { color: var(--terra); }
+.star-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.console .review-item .review-date, .console .review-item .hint { color: var(--console-muted); }
+.console .star { color: var(--console-muted); }
+.console .star.is-on { color: #d97706; }
+.review-item .row-actions { margin-top: 12px; }
+
+/* Eight console sections no longer fit a phone's tab bar, so it scrolls sideways. */
+@media (max-width: 800px) {
+  .console-tabs { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .console-tabs::-webkit-scrollbar { display: none; }
+  .console-tabs .console-link { flex: 1 0 64px; }
+}

@@ -34,6 +34,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const cards = visible.map((product) => ({
     id: product.id,
     name: product.name,
+    description: product.description,
     priceKobo: product.priceKobo,
     imageUrl: product.imageUrl,
     categoryName: product.categoryName,

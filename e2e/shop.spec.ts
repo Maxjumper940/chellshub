@@ -42,7 +42,7 @@ test("browse, add to cart, change the cart, and place an order", async ({ page }
   await page.getByRole("button", { name: "Add Raw shea butter to cart" }).click();
   await page.goto("/cart");
   await page.getByLabel("Your name").fill("Ada Buyer");
-  await page.getByLabel("Phone").fill("08031234567");
+  await page.getByLabel("Phone", { exact: true }).fill("08031234567");
   await page.getByLabel("Delivery address").fill("12 Admiralty Way");
   await page.getByLabel("Area or city").fill("Lekki, Lagos");
   await page.getByLabel("Delivery notes").fill("Blue gate");
@@ -81,14 +81,14 @@ test("the owner adds, edits, and deletes a product, and categories filter the sh
     ),
   });
   await page.getByLabel("Product name").fill("Market tote");
-  await page.getByLabel("Price in naira").fill("2500");
+  await page.locator("#product-form").getByLabel("Price in naira").fill("2500");
   await page.getByRole("combobox", { name: "Category", exact: true }).selectOption({ label: "Bags" });
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(page.locator(".shelf-item", { hasText: "Market tote" })).toBeVisible();
 
   await page.locator(".shelf-item", { hasText: "Market tote" }).getByRole("button", { name: "Edit" }).click();
   await page.getByLabel("Product name").fill("Market tote, large");
-  await page.getByLabel("Price in naira").fill("3000");
+  await page.locator("#product-form").getByLabel("Price in naira").fill("3000");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.locator(".shelf-item", { hasText: "Market tote, large" })).toBeVisible();
 
@@ -225,4 +225,50 @@ test("a product with no price asks on WhatsApp, then shows Add to cart after a p
   await expect(page.getByText("Created 1.")).toBeVisible();
   await page.getByRole("button", { name: "Confirm 1 product" }).click();
   await expect(page.getByText("Already imported 1.")).toBeVisible();
+});
+
+test("a customer reviews a product, and it shows after the owner approves it", async ({ page }) => {
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill("admin");
+  await page.getByLabel("Password").fill("shop-e2e-pass");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back, admin" })).toBeVisible();
+
+  await page.goto("/admin/products");
+  await page.locator(".shelf-item", { hasText: "Woven market basket" }).getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Description (optional)").fill("Hand woven in Oyo.\nHolds a week of shopping.");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved. The shop page shows this change now.")).toBeVisible();
+
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "View Woven market basket" }).click();
+  const details = page.getByRole("dialog", { name: "Woven market basket" });
+  await expect(details.getByRole("heading", { name: "Description" })).toBeVisible();
+  await expect(details).toContainText("Hand woven in Oyo.");
+  await expect(details.getByRole("heading", { name: "Reviews" })).toBeVisible();
+  await expect(details).toContainText("No reviews yet.");
+
+  await details.getByRole("button", { name: "Write a review" }).click();
+  await details.getByLabel("Your name").fill("Ngozi");
+  await details.getByRole("radio", { name: "4 stars" }).check();
+  await details.getByLabel("Your review").fill("Strong and roomy. Worth it.");
+  await details.getByRole("button", { name: "Send review" }).click();
+  await expect(details.getByRole("status")).toContainText("Your review will show here once the shop has read it.");
+
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "View Woven market basket" }).click();
+  await expect(page.getByRole("dialog", { name: "Woven market basket" })).not.toContainText("Strong and roomy.");
+
+  await page.goto("/admin/reviews");
+  const waiting = page.locator(".review-item", { hasText: "Strong and roomy." });
+  await expect(waiting).toContainText("On Woven market basket");
+  await waiting.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Approved. The review shows on the product now.")).toBeVisible();
+
+  await page.goto("/shop");
+  await page.getByRole("button", { name: "View Woven market basket" }).click();
+  const approved = page.getByRole("dialog", { name: "Woven market basket" });
+  await expect(approved).toContainText("Strong and roomy. Worth it.");
+  await expect(approved).toContainText("4 out of 5 · 1 review");
+  await expect(approved).toContainText("Ngozi");
 });

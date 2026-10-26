@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { EmptyState } from "@/components/EmptyState";
 import { Glyph } from "@/components/Glyph";
+import { ProductReviews } from "@/components/ProductReviews";
 import { formatShopPrice } from "@/lib/money";
 
 export type ShopProduct = {
   id: string;
   name: string;
+  description: string;
   priceKobo: number | null;
   imageUrl: string;
   categoryName?: string | null;
@@ -98,20 +100,32 @@ export function ProductGrid({ products, listKey = "all" }: { products: ShopProdu
       >
         {active ? (
           <>
+            <div className="lightbox-top">
+              <button type="button" className="lightbox-close" onClick={() => setActive(null)}>
+                <Glyph icon={X} />
+                <span className="sr-only">Close</span>
+              </button>
+            </div>
             <img src={active.imageUrl} alt={active.name} decoding="async" />
             <div className="lightbox-caption">
               {active.categoryName ? <p className="product-category">{active.categoryName}</p> : null}
               <p className="product-name">{active.name}</p>
               <PriceSlot product={active} />
             </div>
-            <div className="lightbox-actions">
-              {active.askHref || active.priceKobo === null ? null : (
+            {active.askHref || active.priceKobo === null ? null : (
+              <div className="lightbox-actions">
                 <AddToCartButton productId={active.id} name={active.name} />
+              </div>
+            )}
+            <section className="product-section" aria-labelledby={`about-${active.id}`}>
+              <h3 id={`about-${active.id}`}>Description</h3>
+              {active.description ? (
+                <p className="product-description">{active.description}</p>
+              ) : (
+                <p className="hint">The shop has not added a description yet.</p>
               )}
-              <button type="button" className="button button-secondary" onClick={() => setActive(null)}>
-                Close
-              </button>
-            </div>
+            </section>
+            <ProductReviews key={active.id} productId={active.id} productName={active.name} />
           </>
         ) : null}
       </dialog>
