@@ -102,4 +102,17 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     assert.match(sql, /alter column price_kobo drop not null/i);
     assert.match(sql, /price_kobo is null or price_kobo >= 0/i);
   });
+
+  test("ships a migration for descriptions and private, moderated reviews", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261026120000_reviews.sql"),
+      "utf8",
+    );
+    assert.match(sql, /add column if not exists description text not null default ''/i);
+    assert.match(sql, /create table if not exists public\.reviews/i);
+    assert.match(sql, /references public\.products \(id\) on delete cascade/i);
+    assert.match(sql, /status in \('pending', 'approved'\)/i);
+    assert.match(sql, /alter table public\.reviews enable row level security/i);
+    assert.match(sql, /revoke all on table public\.reviews from anon, authenticated/i);
+  });
 });

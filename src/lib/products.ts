@@ -3,6 +3,7 @@ import { storageMode } from "@/lib/supabase/env";
 export type Product = {
   id: string;
   name: string;
+  description: string;
   priceKobo: number | null;
   priceLabel: string;
   priceInput: string;
@@ -21,6 +22,7 @@ export type ProductInput = {
   priceKobo: number | null;
   imageFile: string;
   categoryId?: string | null;
+  description?: string;
 };
 
 export type ProductUpdate = {
@@ -28,7 +30,16 @@ export type ProductUpdate = {
   priceKobo: number | null;
   imageFile?: string;
   categoryId?: string | null;
+  description?: string;
 };
+
+// Thrown by the Supabase store when the products table has no description column yet.
+export class DescriptionNotReadyError extends Error {
+  constructor() {
+    super("Product descriptions need the latest database update.");
+    this.name = "DescriptionNotReadyError";
+  }
+}
 
 export async function listProducts(): Promise<Product[]> {
   if (storageMode() === "supabase") {

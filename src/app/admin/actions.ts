@@ -8,11 +8,11 @@ import { clearSession, createSession, denyUnless } from "@/lib/auth";
 import { deleteStoredImage, storePhoto } from "@/lib/images";
 import { formatNaira, nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
-import { createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
+import { DescriptionNotReadyError, createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
 import { getCategory } from "@/lib/categories";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
 import { storageMode } from "@/lib/supabase/env";
-import { isUuid, parseProductName } from "@/lib/validate";
+import { isUuid, parseProductDescription, parseProductName } from "@/lib/validate";
 
 async function attemptsLimited(keys: string[]): Promise<boolean> {
   if (storageMode() === "supabase") {
@@ -91,6 +91,9 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
   const name = parseProductName(String(formData.get("name") ?? ""));
   if (!name) return { ok: false, message: "Type a product name, up to 80 characters." };
 
+  const description = parseProductDescription(String(formData.get("description") ?? ""));
+  if (description === null) return { ok: false, message: "Keep the description to 1000 characters or fewer." };
+
   const unpriced = formData.get("unpriced") === "on";
   const priceKobo = unpriced ? null : nairaToKobo(String(formData.get("price") ?? ""));
   if (!unpriced && priceKobo === null) {
@@ -120,7 +123,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
         if ("error" in saved) return { ok: false, message: saved.error };
         imageFile = saved.file;
       }
-      const updated = await updateProduct(id, { name, priceKobo, imageFile, categoryId });
+      const updated = await updateProduct(id, { name, description, priceKobo, imageFile, categoryId });
       if (!updated) {
         if (imageFile) await deleteStoredImage(imageFile);
         return { ok: false, message: "That product is no longer on the shelf." };
@@ -135,7 +138,7 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     const saved = await storePhoto(photo);
     if ("error" in saved) return { ok: false, message: saved.error };
     try {
-      await createProduct({ name, priceKobo, imageFile: saved.file, categoryId });
+      await createProduct({ name, description, priceKobo, imageFile: saved.file, categoryId });
     } catch (error) {
       deleteStoredImage(saved.file);
       throw error;
@@ -143,6 +146,12 @@ export async function saveProduct(_prev: ActionResult | null, formData: FormData
     refreshShop();
     return { ok: true, message: "Saved. It is on the shop page now." };
   } catch (error) {
+    if (error instanceof DescriptionNotReadyError) {
+      return {
+        ok: false,
+        message: "Descriptions need the latest database update. Run npm run db:setup, or save without a description for now.",
+      };
+    }
     console.error("saveProduct failed", error);
     return { ok: false, message: "Something went wrong while saving. Please try again." };
   }

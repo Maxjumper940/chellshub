@@ -32,7 +32,7 @@ describe("admin dashboard", () => {
     assert.deepEqual(dashboardPanels(owner), ["orders", "products"]);
     assert.deepEqual(
       consoleItems(owner).map((item) => item.label),
-      ["Dashboard", "Products", "Categories", "Import", "Orders", "Helpers", "Settings"],
+      ["Dashboard", "Products", "Categories", "Reviews", "Import", "Orders", "Helpers", "Settings"],
     );
   });
 
@@ -43,7 +43,7 @@ describe("admin dashboard", () => {
     assert.deepEqual(dashboardPanels(helper), ["products"]);
     assert.deepEqual(
       consoleItems(helper).map((item) => item.id),
-      ["dashboard", "products", "categories"],
+      ["dashboard", "products", "categories", "reviews"],
     );
   });
 

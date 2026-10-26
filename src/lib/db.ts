@@ -85,6 +85,17 @@ function ensureSchema(database: DatabaseSync): void {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS reviews (
+      id TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      body TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'approved')),
+      created_at TEXT NOT NULL,
+      approved_at TEXT
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS reviews_product_status_idx ON reviews (product_id, status, created_at);
   `);
   const columns = database.prepare("PRAGMA table_info(products)").all();
   const names = new Set(columns.map((column) => (typeof column.name === "string" ? column.name : "")));
@@ -95,6 +106,13 @@ function ensureSchema(database: DatabaseSync): void {
   }
   migrateOptionalPrice(database);
   migrateOrderAddress(database);
+  migrateDescription(database);
+}
+
+function migrateDescription(database: DatabaseSync): void {
+  const columns = database.prepare("PRAGMA table_info(products)").all();
+  if (columns.some((column) => column.name === "description")) return;
+  database.exec("ALTER TABLE products ADD COLUMN description TEXT NOT NULL DEFAULT ''");
 }
 
 function migrateOrderAddress(database: DatabaseSync): void {

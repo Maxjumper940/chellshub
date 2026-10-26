@@ -63,7 +63,15 @@ export function dashboardActions(access: AccessShape): DashboardActionId[] {
   return actions;
 }
 
-export type ConsoleItemId = "dashboard" | "products" | "categories" | "import" | "orders" | "helpers" | "settings";
+export type ConsoleItemId =
+  | "dashboard"
+  | "products"
+  | "categories"
+  | "reviews"
+  | "import"
+  | "orders"
+  | "helpers"
+  | "settings";
 
 export function consoleItems(access: AccessShape): { id: ConsoleItemId; href: string; label: string }[] {
   const items: { id: ConsoleItemId; href: string; label: string }[] = [
@@ -73,6 +81,7 @@ export function consoleItems(access: AccessShape): { id: ConsoleItemId; href: st
     items.push(
       { id: "products", href: "/admin/products", label: "Products" },
       { id: "categories", href: "/admin/categories", label: "Categories" },
+      { id: "reviews", href: "/admin/reviews", label: "Reviews" },
     );
   }
   if (access.kind === "owner") {

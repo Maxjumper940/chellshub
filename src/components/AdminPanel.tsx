@@ -265,6 +265,17 @@ export function AdminPanel({
           <input name="name" type="text" maxLength={80} required defaultValue={editing?.name ?? ""} />
         </label>
 
+        <label className="field">
+          Description (optional)
+          <textarea
+            name="description"
+            maxLength={1000}
+            placeholder="Size, material, how to use it, or anything a customer should know."
+            defaultValue={editing?.description ?? ""}
+          />
+          <span className="hint">Shown when a customer taps the product. Up to 1000 characters.</span>
+        </label>
+
         <label className="check-row">
           <input
             type="checkbox"

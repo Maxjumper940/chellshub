@@ -1,5 +1,5 @@
 import { describePrice } from "@/lib/money";
-import type { Product, ProductInput, ProductUpdate } from "@/lib/products";
+import { DescriptionNotReadyError, type Product, type ProductInput, type ProductUpdate } from "@/lib/products";
 import { supabaseAdmin } from "@/lib/supabase/client";
 import { supabasePhotoUrl } from "@/lib/supabase/env";
 import { deletePhoto } from "@/lib/supabase/photos";
@@ -39,6 +39,7 @@ function mapProduct(row: Record<string, unknown>): Product {
   return {
     id: text(row.id),
     name: text(row.name),
+    description: text(row.description),
     priceKobo,
     priceLabel: price.priceLabel,
     priceInput: price.priceInput,
@@ -51,6 +52,31 @@ function mapProduct(row: Record<string, unknown>): Product {
     createdAt: text(row.created_at),
     updatedAt: text(row.updated_at),
   };
+}
+
+// Before the reviews migration runs, products has no description column.
+// Saving still works then, as long as there is no description to keep.
+function missingDescription(error: { code?: string; message: string }): boolean {
+  return (
+    error.code === "PGRST204" ||
+    /could not find the 'description' column|column "?(products\.)?description"? does not exist/i.test(error.message)
+  );
+}
+
+async function writeProduct(
+  write: (row: Record<string, unknown>) => PromiseLike<{ error: { code?: string; message: string } | null }>,
+  row: Record<string, unknown>,
+  description: string | undefined,
+): Promise<void> {
+  const first = await write(description === undefined ? row : { ...row, description });
+  if (!first.error) return;
+  if (description !== undefined && missingDescription(first.error)) {
+    if (description.trim()) throw new DescriptionNotReadyError();
+    const retry = await write(row);
+    if (!retry.error) return;
+    throw new Error(retry.error.message);
+  }
+  throw new Error(first.error.message);
 }
 
 export async function listProducts(): Promise<Product[]> {
@@ -85,17 +111,20 @@ async function imageStillUsed(fileName: string, exceptId = ""): Promise<boolean>
 export async function createProduct(input: ProductInput): Promise<Product> {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  const { error } = await supabaseAdmin().from("products").insert({
-    id,
-    name: input.name,
-    price_kobo: input.priceKobo,
-    image_file: input.imageFile,
-    is_sample: false,
-    category_id: input.categoryId ?? null,
-    created_at: now,
-    updated_at: now,
-  });
-  if (error) throw new Error(error.message);
+  await writeProduct(
+    (row) => supabaseAdmin().from("products").insert(row),
+    {
+      id,
+      name: input.name,
+      price_kobo: input.priceKobo,
+      image_file: input.imageFile,
+      is_sample: false,
+      category_id: input.categoryId ?? null,
+      created_at: now,
+      updated_at: now,
+    },
+    input.description,
+  );
   const product = await getProduct(id);
   if (!product) throw new Error("Product was not saved.");
   return product;
@@ -106,17 +135,17 @@ export async function updateProduct(id: string, input: ProductUpdate): Promise<P
   if (!existing) return null;
   const imageFile = input.imageFile ?? existing.imageFile;
   const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
-  const { error } = await supabaseAdmin()
-    .from("products")
-    .update({
+  await writeProduct(
+    (row) => supabaseAdmin().from("products").update(row).eq("id", id),
+    {
       name: input.name,
       price_kobo: input.priceKobo,
       image_file: imageFile,
       category_id: categoryId,
       updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
+    },
+    input.description,
+  );
   if (input.imageFile && input.imageFile !== existing.imageFile && !(await imageStillUsed(existing.imageFile, id))) {
     await deletePhoto(existing.imageFile);
   }

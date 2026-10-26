@@ -63,3 +63,26 @@ export function parseNotes(input: string): string | null {
   if (notes.length > 400) return null;
   return notes;
 }
+
+export function parseProductDescription(input: string): string | null {
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input)) return null;
+  const description = input.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (description.length > 1000) return null;
+  return description;
+}
+
+export function parseReviewName(input: string): string | null {
+  return parseProductName(input);
+}
+
+export function parseRating(input: string): number | null {
+  if (!/^[1-5]$/.test(input.trim())) return null;
+  return Number(input.trim());
+}
+
+export function parseReviewBody(input: string): string | null {
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(input)) return null;
+  const body = input.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (body.length < 2 || body.length > 600) return null;
+  return body;
+}
