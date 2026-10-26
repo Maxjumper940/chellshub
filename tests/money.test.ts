@@ -28,10 +28,10 @@ describe("naira", () => {
     assert.equal(formatNaira(0), "₦0");
     assert.equal(formatNaira(5), "₦0.05");
     assert.equal(formatNaira(10), "₦0.10");
-    assert.equal(formatShopPrice(716000), "₦7,160.00");
-    assert.equal(formatShopPrice(5000), "₦50.00");
+    assert.equal(formatShopPrice(716000), "₦7,160");
+    assert.equal(formatShopPrice(5000), "₦50");
     assert.equal(formatShopPrice(180050), "₦1,800.50");
-    assert.equal(formatShopPrice(0), "₦0.00");
+    assert.equal(formatShopPrice(0), "₦0");
     assert.equal(koboToInput(850000), "8500");
     assert.equal(koboToInput(850050), "8500.50");
   });

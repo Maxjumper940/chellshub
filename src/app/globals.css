@@ -8,6 +8,8 @@
   --line-strong: rgba(36, 28, 22, 0.28);
   --terra: #9a3d22;
   --gold: #e0b15a;
+  --cream: #f8f1e6;
+  --focus: #a36d12;
   --shadow: 0 10px 30px rgba(55, 36, 18, 0.08);
   --font-sans: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
   --font-serif: "Fraunces Variable", "Iowan Old Style", Palatino, Georgia, serif;
@@ -54,8 +56,8 @@ h1, h2, .product-name, .brand {
 .skip-link:focus { top: 12px; }
 
 .store {
-  background: #fff;
-  color: #1c1917;
+  background: var(--paper);
+  color: var(--ink);
   color-scheme: light;
   min-height: 100vh;
 }
@@ -64,15 +66,15 @@ h1, h2, .product-name, .brand {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: #fff;
-  color: #1c1917;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--card);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .store .site-header,
 .store .site-header a,
 .store .site-header button {
-  color: #1c1917;
+  color: var(--ink);
 }
 
 .bar {
@@ -142,7 +144,7 @@ h1, h2, .product-name, .brand {
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #1c1917;
+  color: var(--ink);
   cursor: pointer;
   text-decoration: none;
 }
@@ -162,11 +164,11 @@ h1, h2, .product-name, .brand {
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--line-strong);
   border-radius: 12px;
   padding: 8px 12px;
   background: #fff;
-  color: #1c1917;
+  color: var(--ink);
   font-size: 1rem;
 }
 
@@ -289,11 +291,11 @@ h1, h2, .product-name, .brand {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
-  background: #e6e6e6;
+  background: var(--line);
 }
 
 .product-grid > li {
-  background: #fff;
+  background: var(--card);
   min-width: 0;
 }
 
@@ -306,7 +308,7 @@ h1, h2, .product-name, .brand {
   padding: 16px 14px 18px;
   border: 0;
   border-radius: 0;
-  background: #fff;
+  background: var(--card);
   box-shadow: none;
   text-align: left;
 }
@@ -322,7 +324,7 @@ h1, h2, .product-name, .brand {
   width: 100%;
   padding: 0;
   border: 0;
-  background: #fff;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -333,7 +335,7 @@ h1, h2, .product-name, .brand {
   display: grid;
   place-items: center;
   height: 176px;
-  background: #fff;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -342,7 +344,7 @@ h1, h2, .product-name, .brand {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #fff;
+  background: transparent;
   display: block;
 }
 
@@ -366,7 +368,7 @@ h1, h2, .product-name, .brand {
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #1d4ed8;
+  color: var(--ink);
   font-size: 0.95rem;
   line-height: 1.25;
 }
@@ -393,7 +395,7 @@ h1, h2, .product-name, .brand {
 
 .product-card .product-price,
 .lightbox .product-price {
-  color: #1c1917;
+  color: var(--terra);
   font-family: var(--font-sans);
   font-size: 1.05rem;
   font-weight: 700;
@@ -434,9 +436,9 @@ h1, h2, .product-name, .brand {
   height: 40px;
   flex: 0 0 auto;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #1c1917;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
   cursor: pointer;
 }
 
@@ -554,7 +556,7 @@ h1, h2, .product-name, .brand {
 .field > input[type="email"]:focus-visible,
 .field > textarea:focus-visible,
 .field > select:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -918,7 +920,7 @@ h1, h2, .product-name, .brand {
 }
 
 :focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -968,7 +970,7 @@ h1, h2, .product-name, .brand {
 .product-category {
   margin: 0;
   min-height: 1.1em;
-  color: #4b5563;
+  color: var(--muted);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
@@ -983,8 +985,8 @@ h1, h2, .product-name, .brand {
   right: 0;
   bottom: 0;
   z-index: 25;
-  background: #fff;
-  border-top: 1px solid #e5e7eb;
+  background: var(--card);
+  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -1007,7 +1009,7 @@ h1, h2, .product-name, .brand {
   margin: 8px 0;
   padding: 8px 14px;
   border-radius: 999px;
-  color: #374151;
+  color: var(--muted);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
@@ -1015,13 +1017,13 @@ h1, h2, .product-name, .brand {
 }
 
 .category-tab[aria-current="page"] {
-  color: #1d4ed8;
-  font-weight: 800;
-  background: #eff6ff;
+  color: var(--cream);
+  font-weight: 700;
+  background: var(--ink);
 }
 
 .shop-page {
-  background: #fff;
+  background: var(--paper);
   padding-top: 12px;
   padding-bottom: calc(108px + env(safe-area-inset-bottom));
 }
@@ -1056,8 +1058,8 @@ h1, h2, .product-name, .brand {
   height: 48px;
   border: 0;
   border-radius: 4px;
-  background: #f5c518;
-  color: #1c1917;
+  background: var(--ink);
+  color: var(--cream);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }

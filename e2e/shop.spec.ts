@@ -203,7 +203,7 @@ test("a product with no price asks on WhatsApp, then shows Add to cart after a p
 
   await page.goto("/shop");
   const priced = page.locator(".product-card", { hasText: "Quiet bowl" });
-  await expect(priced).toContainText("₦1,200.00");
+  await expect(priced).toContainText("₦1,200");
   await expect(priced.getByRole("button", { name: "Add Quiet bowl to cart" })).toBeVisible();
 
   await page.goto("/admin/import");

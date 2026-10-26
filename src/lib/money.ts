@@ -37,10 +37,5 @@ export function formatNaira(kobo: number): string {
 }
 
 export function formatShopPrice(kobo: number): string {
-  const negative = kobo < 0;
-  const abs = Math.abs(kobo);
-  const whole = Math.floor(abs / 100);
-  const frac = abs % 100;
-  const withCommas = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${negative ? "-" : ""}₦${withCommas}.${String(frac).padStart(2, "0")}`;
+  return formatNaira(kobo);
 }
