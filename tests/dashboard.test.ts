@@ -80,4 +80,26 @@ describe("admin dashboard", () => {
     assert.equal(summary.completed, 2);
     assert.equal(summary.revenueKobo, 400000);
   });
+
+  test("leaves an unpaid online checkout out of the shop totals", () => {
+    const now = new Date("2026-10-20T12:00:00.000Z");
+    const summary = summarizeDashboard({
+      now,
+      productCount: 1,
+      categoryCount: 0,
+      helperCount: 0,
+      orders: [
+        { status: "pending", totalKobo: 100000, createdAt: "2026-10-20T08:00:00.000Z", paymentStatus: "offline" },
+        {
+          status: "pending",
+          totalKobo: 900000,
+          createdAt: "2026-10-20T09:00:00.000Z",
+          paymentStatus: "awaiting_payment",
+        },
+      ],
+    });
+    assert.equal(summary.ordersToday, 1);
+    assert.equal(summary.pending, 1);
+    assert.equal(summary.revenueKobo, 100000);
+  });
 });

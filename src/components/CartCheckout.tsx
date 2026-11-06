@@ -3,13 +3,14 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { placeOrder, type PlaceOrderResult } from "@/app/(store)/cart/actions";
-import { ArrowLeft, ArrowRight, CircleCheck, MapPin, Minus, Pencil, Phone, Plus, Trash2, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleCheck, Mail, MapPin, Minus, Pencil, Phone, Plus, Trash2, User } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Glyph } from "@/components/Glyph";
 import { useCart } from "@/components/CartProvider";
 import { NETWORK_ERROR } from "@/lib/messages";
 import { formatNaira } from "@/lib/money";
-import { parseAddress, parseCity, parseCustomerName, parseNotes, parsePhone } from "@/lib/validate";
+import type { PaymentProvider } from "@/lib/payments/assess";
+import { parseAddress, parseCity, parseCustomerName, parseEmailAddress, parseNotes, parsePhone } from "@/lib/validate";
 
 export type CartProduct = {
   id: string;
@@ -19,9 +20,13 @@ export type CartProduct = {
   imageUrl: string;
 };
 
-type Details = { name: string; phone: string; address: string; city: string; notes: string };
+type Details = { name: string; phone: string; address: string; city: string; notes: string; email: string };
 
-const EMPTY_DETAILS: Details = { name: "", phone: "", address: "", city: "", notes: "" };
+const EMPTY_DETAILS: Details = { name: "", phone: "", address: "", city: "", notes: "", email: "" };
+const PAY_LABEL: Record<PaymentProvider, string> = {
+  flutterwave: "Pay with Flutterwave",
+  paystack: "Pay with Paystack",
+};
 const DETAILS_KEY = "chellshub-details";
 
 function loadDetails(): Details | null {
@@ -35,6 +40,7 @@ function loadDetails(): Details | null {
       address: String(parsed.address ?? ""),
       city: String(parsed.city ?? ""),
       notes: "",
+      email: String(parsed.email ?? ""),
     };
   } catch {
     return null;
@@ -44,8 +50,8 @@ function loadDetails(): Details | null {
 function storeDetails(details: Details | null): void {
   try {
     if (details) {
-      const { name, phone, address, city } = details;
-      window.localStorage.setItem(DETAILS_KEY, JSON.stringify({ name, phone, address, city }));
+      const { name, phone, address, city, email } = details;
+      window.localStorage.setItem(DETAILS_KEY, JSON.stringify({ name, phone, address, city, email }));
     } else {
       window.localStorage.removeItem(DETAILS_KEY);
     }
@@ -54,16 +60,17 @@ function storeDetails(details: Details | null): void {
   }
 }
 
-function checkDetails(details: Details): string | null {
+function checkDetails(details: Details, requireEmail: boolean): string | null {
   if (!parseCustomerName(details.name)) return "Type your name, up to 80 characters.";
   if (!parsePhone(details.phone)) return "Type a phone number the shop can call, including the area code.";
   if (!parseAddress(details.address)) return "Type your delivery address: house number and street.";
   if (!parseCity(details.city)) return "Type your area or city, such as Lekki, Lagos.";
   if (parseNotes(details.notes) === null) return "Delivery notes must be 400 characters or fewer.";
+  if (requireEmail && !parseEmailAddress(details.email)) return "Type an email address for the receipt.";
   return null;
 }
 
-export function CartCheckout({ products }: { products: CartProduct[] }) {
+export function CartCheckout({ products, providers }: { products: CartProduct[]; providers: PaymentProvider[] }) {
   const router = useRouter();
   const { ready, lines, setQuantity, remove, clear } = useCart();
   const [state, action, pending] = useActionState(placeOrder, null as PlaceOrderResult | null);
@@ -84,6 +91,10 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
     if (!state?.ok || moved.current) return;
     moved.current = true;
     clear();
+    if (state.redirectUrl?.startsWith("https://")) {
+      window.location.assign(state.redirectUrl);
+      return;
+    }
     router.push(`/order/${state.code}`);
   }, [state, clear, router]);
 
@@ -135,7 +146,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
       setClientMessage("Remove items that have no price before you place the order.");
       return;
     }
-    const problem = checkDetails(details);
+    const problem = checkDetails(details, providers.length > 0);
     if (problem) {
       setClientMessage(problem);
       return;
@@ -145,8 +156,10 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
     setStep("review");
   }
 
-  function confirmOrder() {
-    const problem = blocked ? "Remove items that have no price before you place the order." : checkDetails(details);
+  function submitOrder(provider?: PaymentProvider) {
+    const problem = blocked
+      ? "Remove items that have no price before you place the order."
+      : checkDetails(details, providers.length > 0);
     if (problem) {
       setClientMessage(problem);
       setStep("details");
@@ -160,6 +173,10 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
     formData.set("city", details.city);
     formData.set("notes", details.notes);
     formData.set("cart", JSON.stringify(lines));
+    if (provider) {
+      formData.set("provider", provider);
+      formData.set("email", details.email);
+    }
     startTransition(() => {
       void Promise.resolve(action(formData)).catch(() => setClientMessage(NETWORK_ERROR));
     });
@@ -234,7 +251,11 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
             </span>
             <strong>{formatNaira(totalKobo)}</strong>
           </p>
-          <p className="hint">Prices are in Nigerian naira. You do not pay on this page. The shop will contact you.</p>
+          <p className="hint">
+            {providers.length > 0
+              ? "Prices are in Nigerian naira. You pay this total on the next step."
+              : "Prices are in Nigerian naira. You do not pay on this page. The shop will contact you."}
+          </p>
 
           <form
             className="form-card"
@@ -302,6 +323,22 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
                 onChange={(event) => update("city", event.target.value)}
               />
             </label>
+            {providers.length > 0 ? (
+              <label className="field">
+                Email
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  required
+                  maxLength={254}
+                  placeholder="you@gmail.com"
+                  value={details.email}
+                  onChange={(event) => update("email", event.target.value)}
+                />
+              </label>
+            ) : null}
             <label className="field">
               Delivery notes
               <textarea
@@ -357,6 +394,12 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
                 {details.city.trim()}
               </span>
             </p>
+            {providers.length > 0 ? (
+              <p className="review-line">
+                <Glyph icon={Mail} size={16} />
+                {details.email.trim()}
+              </p>
+            ) : null}
             {details.notes.trim() ? <p className="order-notes">{details.notes.trim()}</p> : null}
           </div>
 
@@ -382,13 +425,31 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
             </p>
           </div>
 
-          <p className="hint">You do not pay on this page. The shop will call to confirm payment and delivery.</p>
+          <p className="hint">
+            {providers.length > 0
+              ? "You pay the shop price on a secure page. The order is paid only after that payment is confirmed."
+              : "You do not pay on this page. The shop will call to confirm payment and delivery."}
+          </p>
 
           <div className="form-actions review-actions">
-            <button className="button button-wide" type="button" onClick={confirmOrder} disabled={pending}>
-              <Glyph icon={CircleCheck} />
-              {pending ? "Placing order…" : "Confirm and place order"}
-            </button>
+            {providers.length > 0 ? (
+              providers.map((provider) => (
+                <button
+                  key={provider}
+                  className={provider === providers[0] ? "button button-wide" : "button button-secondary button-wide"}
+                  type="button"
+                  onClick={() => submitOrder(provider)}
+                  disabled={pending}
+                >
+                  {pending ? "Opening the payment page…" : PAY_LABEL[provider]}
+                </button>
+              ))
+            ) : (
+              <button className="button button-wide" type="button" onClick={() => submitOrder()} disabled={pending}>
+                <Glyph icon={CircleCheck} />
+                {pending ? "Placing order…" : "Confirm and place order"}
+              </button>
+            )}
             <button className="button button-secondary" type="button" onClick={() => setStep("details")} disabled={pending}>
               <Glyph icon={ArrowLeft} />
               Back

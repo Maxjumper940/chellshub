@@ -1422,6 +1422,9 @@ html[data-admin-theme="dark"] .console,
 .pill-pending { background: #fee8e8; color: #be123c; }
 .pill-confirmed { background: #fff4e5; color: #b45309; }
 .pill-done { background: #e7f8ef; color: #157347; }
+.pill-pay-offline { background: #eef2f6; color: #3d4a57; }
+.pill-pay-awaiting_payment { background: #fff4e5; color: #b45309; }
+.pill-pay-paid { background: #e7f8ef; color: #157347; }
 .pill-price { background: var(--console-soft); color: var(--console-ink); }
 
 .console .form-card, .console .shelf-item, .console .order-card, .console .empty-state {

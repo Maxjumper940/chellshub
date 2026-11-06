@@ -32,4 +32,4 @@ try {
   await client.end();
 }
 
-console.log("Supabase is ready: tables, helpers, order function, and the public product-photos bucket.");
+console.log("Supabase is ready: tables, helpers, payments, order functions, and the public product-photos bucket.");

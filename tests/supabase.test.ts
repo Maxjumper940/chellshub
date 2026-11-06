@@ -115,4 +115,17 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     assert.match(sql, /alter table public\.reviews enable row level security/i);
     assert.match(sql, /revoke all on table public\.reviews from anon, authenticated/i);
   });
+
+  test("ships a payments migration for Flutterwave and Paystack", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261106120000_payments.sql"),
+      "utf8",
+    );
+    assert.match(sql, /payment_status in \('offline', 'awaiting_payment', 'paid'\)/i);
+    assert.match(sql, /payment_provider in \('', 'paystack', 'flutterwave'\)/i);
+    assert.match(sql, /create or replace function public\.create_customer_order/i);
+    assert.match(sql, /awaiting_payment/);
+    assert.match(sql, /grant execute on function public\.create_customer_order[\s\S]*to service_role/i);
+    assert.match(sql, /revoke all on function public\.create_customer_order[\s\S]*from anon, authenticated/i);
+  });
 });

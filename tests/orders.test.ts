@@ -44,6 +44,8 @@ describe("orders", { concurrency: 1 }, () => {
     assert.equal(order?.phone, "08031234567");
     assert.equal(order?.address, "12 Admiralty Way");
     assert.equal(order?.city, "Lekki, Lagos");
+    assert.equal(order?.paymentStatus, "offline");
+    assert.equal(order?.paymentProvider, "");
     assert.equal(await orderStatusByCode(saved.code), "pending");
     assert.equal(order?.items[0]?.unitPriceKobo, product.priceKobo);
     assert.equal(order?.items[0]?.quantity, 2);
