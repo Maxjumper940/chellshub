@@ -54,9 +54,17 @@ function ensureSchema(database: DatabaseSync): void {
       code TEXT NOT NULL UNIQUE,
       customer_name TEXT NOT NULL,
       phone TEXT NOT NULL,
+      address TEXT NOT NULL DEFAULT '',
+      city TEXT NOT NULL DEFAULT '',
       notes TEXT NOT NULL DEFAULT '',
+      customer_email TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL CHECK (status IN ('pending', 'confirmed', 'done')),
+      payment_status TEXT NOT NULL DEFAULT 'offline' CHECK (payment_status IN ('offline', 'awaiting_payment', 'paid')),
+      payment_provider TEXT NOT NULL DEFAULT '' CHECK (payment_provider IN ('', 'paystack', 'flutterwave')),
+      payment_reference TEXT NOT NULL DEFAULT '',
       total_kobo INTEGER NOT NULL CHECK (total_kobo >= 0),
+      paid_at TEXT NOT NULL DEFAULT '',
+      receipt_sent_at TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     ) STRICT;
@@ -106,6 +114,7 @@ function ensureSchema(database: DatabaseSync): void {
   }
   migrateOptionalPrice(database);
   migrateOrderAddress(database);
+  migrateOrderPayments(database);
   migrateDescription(database);
 }
 
@@ -124,6 +133,32 @@ function migrateOrderAddress(database: DatabaseSync): void {
   if (!names.has("city")) {
     database.exec("ALTER TABLE orders ADD COLUMN city TEXT NOT NULL DEFAULT ''");
   }
+}
+
+function migrateOrderPayments(database: DatabaseSync): void {
+  const columns = database.prepare("PRAGMA table_info(orders)").all();
+  const names = new Set(columns.map((column) => (typeof column.name === "string" ? column.name : "")));
+  if (!names.has("customer_email")) {
+    database.exec("ALTER TABLE orders ADD COLUMN customer_email TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("payment_status")) {
+    database.exec("ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'offline'");
+  }
+  if (!names.has("payment_provider")) {
+    database.exec("ALTER TABLE orders ADD COLUMN payment_provider TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("payment_reference")) {
+    database.exec("ALTER TABLE orders ADD COLUMN payment_reference TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("paid_at")) {
+    database.exec("ALTER TABLE orders ADD COLUMN paid_at TEXT NOT NULL DEFAULT ''");
+  }
+  if (!names.has("receipt_sent_at")) {
+    database.exec("ALTER TABLE orders ADD COLUMN receipt_sent_at TEXT NOT NULL DEFAULT ''");
+  }
+  database.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS orders_payment_reference_idx ON orders (payment_reference) WHERE payment_reference <> ''",
+  );
 }
 
 function migrateOptionalPrice(database: DatabaseSync): void {

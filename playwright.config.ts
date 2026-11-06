@@ -20,6 +20,13 @@ const env = {
 };
 
 delete env.VERCEL;
+delete env.FLUTTERWAVE_SECRET_KEY;
+delete env.FLUTTERWAVE_PUBLIC_KEY;
+delete env.FLUTTERWAVE_WEBHOOK_HASH;
+delete env.PAYSTACK_SECRET_KEY;
+delete env.PAYSTACK_PUBLIC_KEY;
+delete env.PUBLIC_SITE_URL;
+delete env.RESEND_API_KEY;
 
 export default defineConfig({
   testDir: "e2e",

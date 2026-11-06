@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Glyph } from "@/components/Glyph";
 import { requireSection } from "@/lib/auth";
 import { ORDER_STATUSES, isOrderStatus, listOrders, type OrderStatus, type ShopOrder } from "@/lib/orders";
+import { paymentProviderLabel } from "@/lib/payments/config";
 import { chatUrl } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,14 @@ const EMPTY_FILTER: Record<OrderStatus, string> = {
 function mapsUrl(order: ShopOrder): string {
   const where = [order.address, order.city].filter(Boolean).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`;
+}
+
+function paymentLabel(order: ShopOrder): string {
+  if (order.paymentStatus === "awaiting_payment") return "Awaiting payment";
+  if (order.paymentStatus === "paid" && order.paymentProvider) {
+    return `Paid · ${paymentProviderLabel(order.paymentProvider)}`;
+  }
+  return "Pay on delivery";
 }
 
 function customerMessage(order: ShopOrder): string {
@@ -79,6 +88,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <p className="order-code">
                       <strong>{order.code}</strong>
                       <span className={`pill pill-${order.status}`}>{STATUS_LABEL[order.status]}</span>
+                      <span className={`pill pill-pay-${order.paymentStatus}`}>{paymentLabel(order)}</span>
                     </p>
                     <p className="hint">{order.whenLabel}</p>
                   </div>

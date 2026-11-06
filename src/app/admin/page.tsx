@@ -173,6 +173,12 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <span className={`pill pill-${order.status}`}>{STATUS_LABEL[order.status]}</span>
+                    {order.paymentStatus === "awaiting_payment" ? (
+                      <span className="pill pill-pay-awaiting_payment">Awaiting payment</span>
+                    ) : null}
+                    {order.paymentStatus === "paid" && order.paymentProvider ? (
+                      <span className="pill pill-pay-paid">Paid</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>

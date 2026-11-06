@@ -26,6 +26,7 @@ export type DashboardOrder = {
   status: "pending" | "confirmed" | "done";
   totalKobo: number;
   createdAt: string;
+  paymentStatus?: "offline" | "awaiting_payment" | "paid";
 };
 
 export type DashboardSummary = {
@@ -151,6 +152,7 @@ export function summarizeDashboard(input: {
   let revenueKobo = 0;
 
   for (const order of input.orders) {
+    if (order.paymentStatus === "awaiting_payment") continue;
     if (order.status === "pending") pending += 1;
     if (order.status === "done") completed += 1;
     const key = lagosDateKey(order.createdAt);
