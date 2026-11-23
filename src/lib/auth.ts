@@ -40,7 +40,7 @@ export async function createSession(usernameOrClaims: string | SessionUser): Pro
 
 export async function clearSession(): Promise<void> {
   const jar = await cookies();
-  jar.delete(SESSION_COOKIE);
+  jar.set(SESSION_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
 }
 
 export async function getAccess(): Promise<ShopAccess | null> {

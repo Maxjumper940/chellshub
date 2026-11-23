@@ -42,12 +42,43 @@ export function googleRedirectUri(origin: string): string {
   return `${origin.replace(/\/$/, "")}/api/auth/google/callback`;
 }
 
+const SAFE_HOST =
+  /^(?:localhost|127\.0\.0\.1|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?::\d{1,5})?$/i;
+
+function isLocalHost(host: string): boolean {
+  return /^(localhost|127\.0\.0\.1)(?::\d{1,5})?$/i.test(host);
+}
+
+function canonicalOrigin(): string | null {
+  const explicit = clean(process.env.CANONICAL_ORIGIN);
+  if (!explicit) return null;
+  try {
+    const parsed = new URL(explicit);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (parsed.protocol === "http:" && !isLocalHost(parsed.host)) return null;
+    if (parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function publicOrigin(request: { url: string; headers: Headers }): string {
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const forwardedHost =
-    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host")?.trim();
-  if (forwardedProto && forwardedHost && /^https?$/.test(forwardedProto)) {
-    return `${forwardedProto}://${forwardedHost}`;
+  const pinned = canonicalOrigin();
+  if (pinned) return pinned;
+
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() ?? "";
+  const forwardedHost = (
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.trim() ||
+    ""
+  ).toLowerCase();
+  if ((forwardedProto === "https" || forwardedProto === "http") && SAFE_HOST.test(forwardedHost)) {
+    const proto =
+      process.env.NODE_ENV === "production" && forwardedProto === "http" && !isLocalHost(forwardedHost)
+        ? "https"
+        : forwardedProto;
+    return `${proto}://${forwardedHost}`;
   }
   return new URL(request.url).origin;
 }
@@ -66,6 +97,8 @@ export function googleErrorMessage(code: string | undefined): string | null {
       return "Google sign-in is not finished yet. The host still needs the client ID, secret, and owner email list.";
     case "google_failed":
       return "Google sign-in did not finish. Please try again.";
+    case "google_limited":
+      return "Too many sign-in attempts. Please wait 15 minutes, then try again.";
     default:
       return null;
   }

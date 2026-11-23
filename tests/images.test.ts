@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
-import { isSafeImageFile, sniffImage, storePhoto } from "../src/lib/images.ts";
+import { isSafeImageFile, sniffImage, storePhoto, svgIsUnsafe } from "../src/lib/images.ts";
 import { resetDbForTests } from "../src/lib/db.ts";
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "chellshub-images-"));
@@ -28,6 +28,9 @@ describe("images", () => {
     assert.equal(sniffImage(webp), "webp");
     assert.equal(sniffImage(Buffer.from("<svg></svg>")), null);
     assert.equal(sniffImage(Buffer.from("hello")), null);
+    assert.equal(svgIsUnsafe("<svg><script>alert(1)</script></svg>"), true);
+    assert.equal(svgIsUnsafe('<svg onload="alert(1)"></svg>'), true);
+    assert.equal(svgIsUnsafe(fs.readFileSync(path.join(process.cwd(), "seed/images/ankara-tote.svg"), "utf8")), false);
   });
 
   test("only allows stored filenames, not paths", () => {

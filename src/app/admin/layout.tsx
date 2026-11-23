@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { AdminConsole, type ConsoleLink } from "@/components/AdminConsole";
 import { getAccess } from "@/lib/auth";
 import { consoleItems } from "@/lib/dashboard";
@@ -6,6 +7,7 @@ import { countPendingReviews } from "@/lib/reviews";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const access = await getAccess();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   if (!access) return children;
 
   const pending = access.sections.includes("orders")
@@ -21,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <>
       <script
+        nonce={nonce}
         dangerouslySetInnerHTML={{
           __html:
             "try{if(localStorage.getItem('chellshub-admin-theme')==='dark')document.documentElement.dataset.adminTheme='dark';}catch(e){}",

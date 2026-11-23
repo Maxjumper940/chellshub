@@ -1,5 +1,6 @@
 import fs from "node:fs";
-import { contentTypeFor } from "@/lib/images";
+import { contentTypeFor, svgIsUnsafe } from "@/lib/images";
+import { SVG_MEDIA_CSP } from "@/lib/security-headers";
 import { storageMode } from "@/lib/supabase/env";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export async function GET(_request: Request, context: { params: Promise<{ file: 
   }
 
   const body = fs.readFileSync(full);
+  if (type === "image/svg+xml" && svgIsUnsafe(body.toString("utf8"))) {
+    return new Response("Not found", { status: 404 });
+  }
   const headers: Record<string, string> = {
     "Content-Type": type,
     "Content-Length": String(body.length),
@@ -28,7 +32,7 @@ export async function GET(_request: Request, context: { params: Promise<{ file: 
     "X-Content-Type-Options": "nosniff",
   };
   if (type === "image/svg+xml") {
-    headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    headers["Content-Security-Policy"] = SVG_MEDIA_CSP;
   }
   return new Response(body, { headers });
 }

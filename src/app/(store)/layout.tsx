@@ -1,3 +1,4 @@
+import { CookieNotice } from "@/components/CookieNotice";
 import { ScrollTop } from "@/components/ScrollTop";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -10,6 +11,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <SiteHeader access={access} />
       {children}
       <SiteFooter access={access} />
+      <CookieNotice />
       <ScrollTop />
     </div>
   );

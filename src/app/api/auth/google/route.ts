@@ -8,12 +8,19 @@ import {
   publicOrigin,
 } from "@/lib/google";
 import { hasSessionSecret } from "@/lib/session-token";
+import { addressKeys, hit, overLimit } from "@/lib/throttle";
 
 export const dynamic = "force-dynamic";
 
-export function GET(request: NextRequest) {
+export async function GET(request: NextRequest) {
   const origin = publicOrigin(request);
   const login = new URL("/admin/login", origin);
+  const keys = addressKeys(request.headers, "oauth");
+  if (await overLimit([keys.ipKey], 30, keys.globalKey, 120)) {
+    login.searchParams.set("error", "google_limited");
+    return NextResponse.redirect(login);
+  }
+  await hit([keys.ipKey, keys.globalKey]);
 
   if (!hasSessionSecret() || googleSetup() !== "ready") {
     login.searchParams.set("error", "google_incomplete");

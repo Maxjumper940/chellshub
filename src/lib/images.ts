@@ -37,6 +37,14 @@ export function sniffImage(buffer: Buffer): "jpg" | "png" | "webp" | "gif" | nul
   return null;
 }
 
+export function svgIsUnsafe(source: string): boolean {
+  const text = source.toLowerCase();
+  if (text.includes("<script") || text.includes("javascript:") || text.includes("&#")) return true;
+  if (/<foreignobject|<iframe|<embed|<object|<handler/.test(text)) return true;
+  if (/\son[a-z]+\s*=/.test(text)) return true;
+  return false;
+}
+
 export function contentTypeFor(fileName: string): string | null {
   const extension = fileName.split(".").pop()?.toLowerCase();
   switch (extension) {

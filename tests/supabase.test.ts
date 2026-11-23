@@ -115,4 +115,16 @@ describe("Supabase storage", { concurrency: 1 }, () => {
     assert.match(sql, /alter table public\.reviews enable row level security/i);
     assert.match(sql, /revoke all on table public\.reviews from anon, authenticated/i);
   });
+
+  test("ships a lockdown migration that keeps customer rows off the public role", () => {
+    const sql = fs.readFileSync(
+      path.join(process.cwd(), "supabase", "migrations", "20261123120000_security_lockdown.sql"),
+      "utf8",
+    );
+    assert.match(sql, /revoke all on table public\.orders from public, anon, authenticated/i);
+    assert.match(sql, /revoke all on table public\.reviews from public, anon, authenticated/i);
+    assert.match(sql, /grant all on table public\.orders to service_role/i);
+    assert.match(sql, /order price does not match the shop/i);
+    assert.match(sql, /grant execute on function public\.create_shop_order_v2[\s\S]*to service_role/i);
+  });
 });

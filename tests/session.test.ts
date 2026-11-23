@@ -6,9 +6,13 @@ const previous = {
   hash: process.env.ADMIN_PASSWORD_HASH,
   secret: process.env.SESSION_SECRET,
   emails: process.env.ADMIN_GOOGLE_EMAILS,
+  username: process.env.ADMIN_USERNAME,
 };
 
-function restore(name: "ADMIN_PASSWORD_HASH" | "SESSION_SECRET" | "ADMIN_GOOGLE_EMAILS", value: string | undefined) {
+function restore(
+  name: "ADMIN_PASSWORD_HASH" | "SESSION_SECRET" | "ADMIN_GOOGLE_EMAILS" | "ADMIN_USERNAME",
+  value: string | undefined,
+) {
   if (value === undefined) delete process.env[name];
   else process.env[name] = value;
 }
@@ -17,6 +21,7 @@ afterEach(() => {
   restore("ADMIN_PASSWORD_HASH", previous.hash);
   restore("SESSION_SECRET", previous.secret);
   restore("ADMIN_GOOGLE_EMAILS", previous.emails);
+  restore("ADMIN_USERNAME", previous.username);
 });
 
 describe("login session", () => {
@@ -29,6 +34,11 @@ describe("login session", () => {
     process.env.ADMIN_PASSWORD_HASH = "b".repeat(20);
     assert.notEqual(passwordVersion(), "a".repeat(16));
     assert.equal(await readSession(token), null);
+
+    process.env.ADMIN_PASSWORD_HASH = "a".repeat(20);
+    process.env.ADMIN_USERNAME = "owner";
+    assert.equal(await readSession(token), null);
+    assert.deepEqual(await readSession(await signSession("owner")), { username: "owner", provider: "password" });
     assert.equal(await readSession("not-a-token"), null);
   });
 

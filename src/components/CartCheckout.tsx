@@ -6,6 +6,7 @@ import { placeOrder, type PlaceOrderResult } from "@/app/(store)/cart/actions";
 import { ArrowLeft, ArrowRight, CircleCheck, MapPin, Minus, Pencil, Phone, Plus, Trash2, User } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Glyph } from "@/components/Glyph";
+import { LegalLinks } from "@/components/LegalLinks";
 import { useCart } from "@/components/CartProvider";
 import { NETWORK_ERROR } from "@/lib/messages";
 import { formatNaira } from "@/lib/money";
@@ -383,6 +384,10 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
           </div>
 
           <p className="hint">You do not pay on this page. The shop will call to confirm payment and delivery.</p>
+          <p className="hint">
+            By placing this order you agree to the <a href="/terms">terms of sale</a>, the{" "}
+            <a href="/refunds">refund policy</a>, and the <a href="/shipping">delivery policy</a>.
+          </p>
 
           <div className="form-actions review-actions">
             <button className="button button-wide" type="button" onClick={confirmOrder} disabled={pending}>
@@ -396,6 +401,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
           </div>
         </section>
       )}
+      <LegalLinks className="legal-links checkout-policies" />
     </div>
   );
 }

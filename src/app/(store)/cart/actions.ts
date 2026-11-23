@@ -1,12 +1,20 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createOrder, parseCartLines } from "@/lib/orders";
+import { addressKeys, CHECKOUT_LIMIT_MESSAGE, hit, overLimit } from "@/lib/throttle";
 import { parseAddress, parseCity, parseCustomerName, parseNotes, parsePhone } from "@/lib/validate";
 
 export type PlaceOrderResult = { ok: true; message: string; code: string } | { ok: false; message: string };
 
 export async function placeOrder(_prev: PlaceOrderResult | null, formData: FormData): Promise<PlaceOrderResult> {
+  const keys = addressKeys(await headers(), "checkout");
+  if (await overLimit([keys.ipKey], 20, keys.globalKey, 120)) {
+    return { ok: false, message: CHECKOUT_LIMIT_MESSAGE };
+  }
+  await hit([keys.ipKey, keys.globalKey]);
+
   const name = parseCustomerName(String(formData.get("name") ?? ""));
   if (!name) return { ok: false, message: "Type your name, up to 80 characters." };
 
