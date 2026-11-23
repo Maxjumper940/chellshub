@@ -495,6 +495,57 @@ h1, h2, .product-name, .brand {
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--ink); font-weight: 600; }
 
+.footer-legal,
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+}
+
+.footer-legal a,
+.legal-links a,
+.legal a {
+  color: var(--terra);
+  font-weight: 600;
+}
+
+.checkout-policies { margin-top: 18px; }
+
+.legal h2 {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  margin: 1.6rem 0 0.35rem;
+}
+
+.legal p, .legal li { color: var(--ink); }
+.legal ul { margin: 0 0 12px; padding-left: 1.2rem; }
+.legal li { margin: 0.25rem 0; }
+.legal-identity {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.cookie-notice {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto 28px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.cookie-notice p { margin: 0; flex: 1 1 220px; }
+.cookie-notice a { color: var(--terra); font-weight: 650; }
+
 .form-card, .shelf-item {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1287,7 +1338,7 @@ html[data-admin-theme="dark"] .console,
   padding: 8px 12px;
   border-radius: 12px;
   text-decoration: none;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--console-muted);
 }
 .console-link[aria-current="page"] {

@@ -91,6 +91,7 @@ Open http://localhost:3000
 | `SUPABASE_DB_URL` | For setup only | Postgres connection string. Used by `npm run db:setup`, not by the website |
 | `DATA_DIR` | Local only | SQLite folder when Supabase is not set. Defaults to `./data`. Ignored on Vercel |
 | `COOKIE_SECURE` | No | Set to `true` on a public HTTPS site. Leave unset for `npm run dev`. Vercel production already uses secure cookies |
+| `CANONICAL_ORIGIN` | No | Public site address, such as `https://chellshub.vercel.app`. When set, sign-in redirects use it and ignore a forged host header |
 
 Changing `ADMIN_PASSWORD_HASH` signs out password sessions. Removing an address from `ADMIN_GOOGLE_EMAILS` signs that owner out on the next page load. Pausing a helper, removing a helper, or unticking a section does the same: it applies the next time they open a page.
 
@@ -145,7 +146,7 @@ npm install
 npm run db:setup
 ```
 
-That runs every file in `supabase/migrations`, in order. The first file creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. `supabase/migrations/20261020000000_helpers.sql` creates the helpers table the same way. `supabase/migrations/20261020140000_categories.sql` adds categories and an optional category on each product. Deleting a category does not delete its products. The website uploads photos, reads helpers, and writes categories with the service role key. Visitors only receive the public photo address.
+That runs every file in `supabase/migrations`, in order. The first file creates the product, order, and login-attempt tables, turns on row security so the public cannot query them, and creates a public bucket named `product-photos`. `supabase/migrations/20261123120000_security_lockdown.sql` repeats that lock for every shop table, including the public role, and makes the order functions reject a price that does not match the product. `supabase/migrations/20261020000000_helpers.sql` creates the helpers table the same way. `supabase/migrations/20261020140000_categories.sql` adds categories and an optional category on each product. Deleting a category does not delete its products. The website uploads photos, reads helpers, and writes categories with the service role key. Visitors only receive the public photo address.
 
 You can do the same thing without the script. Open the Supabase **SQL Editor**, paste each migration file, and run it. If the shop is already online, paste only the files that have not been run yet. Run the helpers file before the categories file.
 
@@ -176,6 +177,7 @@ The website also loads those samples the first time someone opens the shop, if t
 | `ADMIN_GOOGLE_EMAILS` | The owner's Gmail address |
 | `GOOGLE_REDIRECT_URI` | `https://chellshub.vercel.app/api/auth/google/callback` |
 | `COOKIE_SECURE` | `true` |
+| `CANONICAL_ORIGIN` | `https://chellshub.vercel.app` |
 
 3. Deploy. Vercel prints the site address. If it is not `chellshub.vercel.app`, use the real address in Google Cloud and in `GOOGLE_REDIRECT_URI`.
 4. In Google Cloud, set the JavaScript origin to `https://your-site.vercel.app` and the redirect URI to `https://your-site.vercel.app/api/auth/google/callback`.
@@ -218,7 +220,8 @@ npm run e2e
 - The owner can sign in with Google, if those env vars are set, or with the username and password. Both use the same signed cookie. A helper uses the Google button and the same kind of cookie.
 - Google owner sign-in checks the email against `ADMIN_GOOGLE_EMAILS` on every request. Helper sign-in checks the helpers table on every request, so a pause, a removal, or an unticked section applies on the next page. Sections are not stored in the cookie. The password is checked against a bcrypt hash. Neither secret is in the code.
 - A helper who opens a section they were not given is turned away by the server, even if they type the address themselves. Only an owner sees the Helpers page.
-- The login cookie is httpOnly, signed, and lasts 7 days. A wrong password is rate limited.
+- The login cookie is httpOnly, signed, and lasts 7 days. Signing out clears that same cookie. A wrong password is rate limited. Checkout, order lookup, reviews, and Google sign-in are rate limited too.
+- Privacy, terms of sale, refunds, delivery, and a cookie notice are linked from the footer and from checkout. The contact email is on those pages. Replace the business name and address placeholders before the shop goes live.
 - A customer's cart lives in the browser. Checkout writes an order into Supabase (or the local SQLite file) using the prices in the database at that moment, then the owner sees it under Orders.
 - Categories are optional. The shop address `/shop?category=bags` can be shared. Deleting a category leaves the products in the shop as Uncategorised.
 - The public order page shows the order code and its progress only. It does not show the name, phone number, address, or delivery notes.

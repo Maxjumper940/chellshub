@@ -10,40 +10,13 @@ import { formatNaira, nairaToKobo } from "@/lib/money";
 import { authConfigError, verifyPassword } from "@/lib/password";
 import { DescriptionNotReadyError, createProduct, getProduct, removeProduct, updateProduct } from "@/lib/products";
 import { getCategory } from "@/lib/categories";
-import { clearFailures, isRateLimited, recordFailure } from "@/lib/rate-limit";
-import { storageMode } from "@/lib/supabase/env";
+import { clientAddress } from "@/lib/client-address";
+import { hit, isThrottled, resetHits } from "@/lib/throttle";
 import { isUuid, parseProductDescription, parseProductName } from "@/lib/validate";
-
-async function attemptsLimited(keys: string[]): Promise<boolean> {
-  if (storageMode() === "supabase") {
-    const limit = await import("@/lib/supabase/rate-limit");
-    return (await limit.supabaseIsRateLimited([keys[0], keys[1]], 10)) || (await limit.supabaseIsRateLimited([keys[2]], 40));
-  }
-  return isRateLimited([keys[0], keys[1]], 10) || isRateLimited([keys[2]], 40);
-}
-
-async function noteFailure(keys: string[]): Promise<void> {
-  if (storageMode() === "supabase") {
-    const limit = await import("@/lib/supabase/rate-limit");
-    await limit.supabaseRecordFailure(keys);
-    return;
-  }
-  recordFailure(keys);
-}
-
-async function noteSuccess(keys: string[]): Promise<void> {
-  if (storageMode() === "supabase") {
-    const limit = await import("@/lib/supabase/rate-limit");
-    await limit.supabaseClearFailures(keys);
-    return;
-  }
-  clearFailures(keys);
-}
 
 async function attemptKeys(username: string): Promise<string[]> {
   const headerList = await headers();
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || headerList.get("x-real-ip") || "local";
+  const ip = clientAddress(headerList);
   return [`ip:${ip}`, `user:${username.trim().toLowerCase()}`, "global"];
 }
 
@@ -62,18 +35,18 @@ export async function login(_prev: ActionResult | null, formData: FormData): Pro
   const username = String(formData.get("username") ?? "");
   const password = String(formData.get("password") ?? "");
   const keys = await attemptKeys(username);
-  const limited = await attemptsLimited(keys);
+  const limited = (await isThrottled([keys[0], keys[1]], 10)) || (await isThrottled([keys[2]], 40));
   if (limited) {
     return { ok: false, message: "Too many tries. Please wait 15 minutes, then try again." };
   }
 
   const ok = await verifyPassword(username, password);
   if (!ok) {
-    await noteFailure(keys);
+    await hit(keys);
     return { ok: false, message: "That username or password is not right." };
   }
 
-  await noteSuccess(keys);
+  await resetHits(keys);
   await createSession(username.trim());
   redirect("/admin");
 }

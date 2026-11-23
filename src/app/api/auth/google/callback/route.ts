@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { decideGoogleLogin } from "@/lib/access";
-import { sessionCookieOptions } from "@/lib/auth";
+import { cookieSecure, sessionCookieOptions } from "@/lib/auth";
 import { getHelperByEmail } from "@/lib/helpers";
 import {
   OAUTH_STATE_COOKIE,
@@ -12,6 +12,7 @@ import {
   publicOrigin,
 } from "@/lib/google";
 import { SESSION_COOKIE, hasSessionSecret, signSession } from "@/lib/session-token";
+import { addressKeys, hit, overLimit } from "@/lib/throttle";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ function fail(origin: string, code: string): NextResponse {
   response.cookies.set(OAUTH_STATE_COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
+    secure: cookieSecure(),
     path: "/",
     maxAge: 0,
   });
@@ -40,6 +42,10 @@ export async function GET(request: NextRequest) {
   const oauthError = request.nextUrl.searchParams.get("error");
   if (oauthError === "access_denied") return fail(origin, "google_cancelled");
   if (oauthError) return fail(origin, "google_failed");
+
+  const keys = addressKeys(request.headers, "oauth-callback");
+  if (await overLimit([keys.ipKey], 30, keys.globalKey, 120)) return fail(origin, "google_limited");
+  await hit([keys.ipKey, keys.globalKey]);
 
   if (!hasSessionSecret() || googleSetup() !== "ready") return fail(origin, "google_incomplete");
 
@@ -74,6 +80,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(OAUTH_STATE_COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
+    secure: cookieSecure(),
     path: "/",
     maxAge: 0,
   });

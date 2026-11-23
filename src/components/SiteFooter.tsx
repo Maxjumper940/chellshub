@@ -1,5 +1,6 @@
 import { LayoutDashboard, LogIn, PackageSearch } from "lucide-react";
 import { Glyph } from "@/components/Glyph";
+import { LegalLinks } from "@/components/LegalLinks";
 import type { ShopAccess } from "@/lib/access";
 
 export function SiteFooter({ access }: { access: ShopAccess | null }) {
@@ -22,6 +23,9 @@ export function SiteFooter({ access }: { access: ShopAccess | null }) {
             Sign in
           </a>
         )}
+      </div>
+      <div className="wrap">
+        <LegalLinks className="footer-legal" />
       </div>
     </footer>
   );

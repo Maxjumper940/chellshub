@@ -23,6 +23,11 @@ export function passwordVersion(): string {
   return (process.env.ADMIN_PASSWORD_HASH ?? "").trim().slice(-16);
 }
 
+function expectedUsername(): string {
+  const name = (process.env.ADMIN_USERNAME ?? "").trim().replace(/^["']|["']$/g, "");
+  return name || "admin";
+}
+
 export async function signSession(usernameOrClaims: string | SessionUser): Promise<string> {
   const key = secretKey();
   if (!key) throw new Error("SESSION_SECRET is not set");
@@ -91,6 +96,7 @@ export async function readSession(token: string | undefined): Promise<SessionUse
 
   if (verified.kind === "password") {
     if (verified.version !== passwordVersion()) return null;
+    if (verified.username !== expectedUsername()) return null;
     return { username: verified.username, provider: "password" };
   }
 

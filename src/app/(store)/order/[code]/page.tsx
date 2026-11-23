@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { MessageCircle, ShoppingBag } from "lucide-react";
 import { Glyph } from "@/components/Glyph";
+import { OrderLookupNotice } from "@/components/OrderLookupNotice";
 import { ORDER_STATUSES, orderStatusByCode, type OrderStatus } from "@/lib/orders";
+import { addressKeys, LOOKUP_LIMIT_MESSAGE, hit, overLimit } from "@/lib/throttle";
 import { getWhatsAppNumber } from "@/lib/settings";
 import { orderQuestionUrl } from "@/lib/whatsapp";
 
@@ -27,6 +30,11 @@ const STATUS_LEDE: Record<OrderStatus, string> = {
 
 export default async function OrderConfirmationPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  const keys = addressKeys(await headers(), "order");
+  if (await overLimit([keys.ipKey], 60, keys.globalKey, 400)) {
+    return <OrderLookupNotice title="Please wait" message={LOOKUP_LIMIT_MESSAGE} />;
+  }
+  await hit([keys.ipKey, keys.globalKey]);
   const status = await orderStatusByCode(code);
   if (!status) notFound();
   const whatsApp = await getWhatsAppNumber();
