@@ -85,7 +85,7 @@ Open http://localhost:3000
 | `GOOGLE_CLIENT_ID` | For Google login | OAuth client ID from Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | For Google login | OAuth client secret from Google Cloud |
 | `ADMIN_GOOGLE_EMAILS` | For Google login | Owner Gmail addresses, separated by commas. These people can open every section. Helpers are not listed here |
-| `GOOGLE_REDIRECT_URI` | On Vercel | Production callback, for example `https://chellshub.vercel.app/api/auth/google/callback` |
+| `GOOGLE_REDIRECT_URI` | On Vercel | Production callback: `https://www.chellshub.com.ng/api/auth/google/callback` |
 | `SUPABASE_URL` | On Vercel | Project URL from Supabase. Looks like `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | On Vercel | Service role key. The server uses it. Never put it in the browser |
 | `SUPABASE_DB_URL` | For setup only | Postgres connection string. Used by `npm run db:setup`, not by the website |
@@ -105,10 +105,10 @@ This is done once by whoever is hosting the site. The shop owner only needs the 
 2. Go to **APIs & Services → OAuth consent screen**. Choose **External**. Set the app name to ChellsHub and use a support email you can check. The scopes you need are the default OpenID ones: `openid`, `email`, and `profile`.
 3. While the app is in **Testing**, add the owner's Gmail under **Test users**. Add each helper's Gmail there too, or Google will not show them the consent screen. The shop's own list is a second lock: `ADMIN_GOOGLE_EMAILS` is only the owners. Helpers are added later on the Helpers page.
 4. Go to **APIs & Services → Credentials → Create credentials → OAuth client ID**. Choose **Web application**.
-5. Under **Authorized JavaScript origins**, add `http://localhost:3000` and the public site, for example `https://chellshub.vercel.app`.
+5. Under **Authorized JavaScript origins**, add `http://localhost:3000` and the public site, `https://www.chellshub.com.ng`.
 6. Under **Authorized redirect URIs**, add the callback exactly:
    - `http://localhost:3000/api/auth/google/callback`
-   - `https://chellshub.vercel.app/api/auth/google/callback` (use the real Vercel address)
+   - `https://www.chellshub.com.ng/api/auth/google/callback`
 7. Copy the client ID and client secret into `.env`:
 
 ```bash
@@ -119,7 +119,7 @@ ADMIN_GOOGLE_EMAILS=owner@gmail.com
 
 More than one owner email is fine: `owner@gmail.com, partner@gmail.com`. A helper does not go in this list.
 
-On Vercel, set `GOOGLE_REDIRECT_URI` to the production callback, such as `https://chellshub.vercel.app/api/auth/google/callback`. That must be the same address you entered in Google Cloud. Vercel sends the public `https` host, so sign-in still works if you leave `GOOGLE_REDIRECT_URI` blank and the owner opens the production site. Set it when you want Google to return to that one address even if someone opened a preview link.
+On Vercel, set `GOOGLE_REDIRECT_URI` to the production callback, `https://www.chellshub.com.ng/api/auth/google/callback`. That must be the same address you entered in Google Cloud. Google then always returns to the live site, so Google sign-in works only on `www.chellshub.com.ng`. It does not work on `chellshub.vercel.app` or on preview links. To test Google sign-in on previews, give `GOOGLE_REDIRECT_URI` a separate Preview value in Vercel and add that address in Google Cloud too.
 
 Customers are not signed in with Google. Owners in `ADMIN_GOOGLE_EMAILS`, and the password login, can open every admin page. A helper signs in with the same **Continue with Google** button and only opens the sections the owner ticked. Anyone else is sent back to the login page, and the page does not repeat that email address.
 
@@ -175,13 +175,23 @@ The website also loads those samples the first time someone opens the shop, if t
 | `GOOGLE_CLIENT_ID` | From Google Cloud, if you use Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | From Google Cloud |
 | `ADMIN_GOOGLE_EMAILS` | The owner's Gmail address |
-| `GOOGLE_REDIRECT_URI` | `https://chellshub.vercel.app/api/auth/google/callback` |
+| `GOOGLE_REDIRECT_URI` | `https://www.chellshub.com.ng/api/auth/google/callback` |
 | `COOKIE_SECURE` | `true` |
 | `CANONICAL_ORIGIN` | `https://chellshub.vercel.app` |
 
-3. Deploy. Vercel prints the site address. If it is not `chellshub.vercel.app`, use the real address in Google Cloud and in `GOOGLE_REDIRECT_URI`.
-4. In Google Cloud, set the JavaScript origin to `https://your-site.vercel.app` and the redirect URI to `https://your-site.vercel.app/api/auth/google/callback`.
+3. Deploy, then connect the domain (next section).
+4. In Google Cloud, set the JavaScript origin to `https://www.chellshub.com.ng` and the redirect URI to `https://www.chellshub.com.ng/api/auth/google/callback`.
 5. Open the site, sign in, and check **Orders** after a test checkout.
+
+### 5. The shop's own domain
+
+The shop lives at **www.chellshub.com.ng**. The domain is registered with Whogohost and points at Vercel. Vercel also serves the same site at `chellshub.vercel.app`.
+
+1. In Vercel, open the project, then **Settings → Domains**. Add `www.chellshub.com.ng` and `chellshub.com.ng`, and set the bare one to redirect to `www`.
+2. In Whogohost, open **Client Area → Domains → My Domains → Manage → DNS Management**. Add the records Vercel shows on its Domains page, usually an `A` record for `@` and a `CNAME` for `www`. Remove any parking records for `@` or `www`.
+3. Wait until Vercel shows both domains as valid. It sets up https by itself.
+
+The site's code does not contain its own address, so moving to another domain needs no code change. Only the Google Cloud addresses and `GOOGLE_REDIRECT_URI` change.
 
 Photos the owner uploads are resized in the browser, then the server checks they are a real JPG, PNG, WEBP, or GIF under 4 MB. That stays inside Vercel's upload limit. The shop shows them from the public Supabase address. `next/image` is not used, so you do not add an image host in the Next config.
 
