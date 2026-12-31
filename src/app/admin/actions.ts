@@ -35,6 +35,11 @@ export async function login(_prev: ActionResult | null, formData: FormData): Pro
   const username = String(formData.get("username") ?? "");
   const password = String(formData.get("password") ?? "");
   const keys = await attemptKeys(username);
+  if (String(formData.get("website") ?? "").trim()) {
+    // Honeypot filled: almost certainly a bot. Count it as a failed try and refuse.
+    await hit(keys);
+    return { ok: false, message: "That username or password is not right." };
+  }
   const limited = (await isThrottled([keys[0], keys[1]], 10)) || (await isThrottled([keys[2]], 40));
   if (limited) {
     return { ok: false, message: "Too many tries. Please wait 15 minutes, then try again." };

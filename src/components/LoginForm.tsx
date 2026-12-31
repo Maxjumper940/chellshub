@@ -34,6 +34,13 @@ export function LoginForm() {
           {local || state?.message}
         </p>
       ) : null}
+      {/* Honeypot: hidden from people and screen readers; bots that fill every field get refused. */}
+      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
+        <label>
+          Leave this empty
+          <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
       <label className="field">
         Username
         <input name="username" type="text" autoComplete="username" required />
