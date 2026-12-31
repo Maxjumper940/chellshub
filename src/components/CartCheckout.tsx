@@ -401,7 +401,7 @@ export function CartCheckout({ products }: { products: CartProduct[] }) {
           </div>
         </section>
       )}
-      <LegalLinks className="legal-links checkout-policies" />
+      <LegalLinks className="legal-links checkout-policies" label="Policies for your order" />
     </div>
   );
 }

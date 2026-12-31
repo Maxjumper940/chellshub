@@ -21,15 +21,19 @@ export function LegalDocument({
         <h1>{title}</h1>
         <p className="lede">{lede}</p>
         <p className="legal-identity">
-          Shop: <strong>{BUSINESS_NAME_PLACEHOLDER}</strong>
-          <br />
-          Address: <strong>{BUSINESS_ADDRESS_PLACEHOLDER}</strong>
+          Shop: <strong>{BUSINESS_NAME_PLACEHOLDER ?? "ChellsHub"}</strong>
+          {BUSINESS_ADDRESS_PLACEHOLDER ? (
+            <>
+              <br />
+              Address: <strong>{BUSINESS_ADDRESS_PLACEHOLDER}</strong>
+            </>
+          ) : null}
           <br />
           Email: <a href={`mailto:${SHOP_CONTACT_EMAIL}`}>{SHOP_CONTACT_EMAIL}</a>
         </p>
         {children}
-        <p className="hint">These pages were last updated on 23 November 2026. They are written for customers in Nigeria.</p>
-        <LegalLinks />
+        <p className="hint">These pages were last updated on 31 December 2026. They are written for customers in Nigeria.</p>
+        <LegalLinks label="More policies" />
       </article>
     </main>
   );
