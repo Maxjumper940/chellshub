@@ -25,7 +25,7 @@ export function SiteFooter({ access }: { access: ShopAccess | null }) {
         )}
       </div>
       <div className="wrap">
-        <LegalLinks className="footer-legal" />
+        <LegalLinks className="footer-legal" label="Policies in the footer" />
       </div>
     </footer>
   );

@@ -15,8 +15,7 @@ export default function PrivacyPage() {
     >
       <h2>Who is responsible</h2>
       <p>
-        The shop named above is the data controller for customer orders. Replace the business name and address
-        placeholders with the registered details before the shop goes live. Questions and requests go to{" "}
+        ChellsHub is the data controller for customer orders. Questions and requests go to{" "}
         <a href={`mailto:${SHOP_CONTACT_EMAIL}`}>{SHOP_CONTACT_EMAIL}</a>.
       </p>
 
@@ -73,6 +72,19 @@ export default function PrivacyPage() {
         Email <a href={`mailto:${SHOP_CONTACT_EMAIL}`}>{SHOP_CONTACT_EMAIL}</a> with the order code if you have one.
         You can also complain to the Nigeria Data Protection Commission (NDPC). Nothing in this policy takes away that
         right.
+      </p>
+
+      <h2>Deleting your data</h2>
+      <p>
+        Customers do not have accounts on ChellsHub, so there is no account to delete. Your cart and any delivery
+        details you chose to remember are stored only in your own browser, and you can remove them by clearing this
+        site&rsquo;s data in your browser settings.
+      </p>
+      <p>
+        To have an order or a review deleted, email{" "}
+        <a href={`mailto:${SHOP_CONTACT_EMAIL}`}>{SHOP_CONTACT_EMAIL}</a> with the order code or the name on the
+        review. The shop will delete what it is not required by law to keep, and will reply within 30 days. Order
+        records the shop must keep for tax or accounting can be kept until that duty ends, and are then deleted.
       </p>
 
       <h2>Children</h2>
